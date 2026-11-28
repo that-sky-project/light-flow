@@ -1,12 +1,17 @@
 #include "record/audio/audioCapturer.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 #include <cstdio>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
+
+#include "record/audio/audioVolume.hpp"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -33,6 +38,53 @@ constexpr i32 kSampleRate = 44100;
 constexpr i32 kChannels = 2;
 constexpr i32 kBitsPerSample = 16;
 constexpr DWORD kActivationTimeoutMs = 5000;
+
+// Process loopback applies the session (Volume Mixer) level roughly squared
+// to the captured samples, so 1 / level^2 restores the game's original level.
+// The cap and the block limiter keep very low mixer levels from amplifying the
+// noise floor into clipping.
+constexpr float kMaxNormalizeGain = 64.0f;
+constexpr float kMinNormalizeGain = 0.05f;
+constexpr float kMinSessionVolume = 0.01f;
+constexpr ULONGLONG kVolumeRefreshMs = 250;
+constexpr float kGainSmoothingSeconds = 0.02f;
+
+// Applies a smoothed gain and a block-peak limiter to interleaved S16 data.
+void ApplyNormalizeGain(
+  const i16 *source,
+  i16 *destination,
+  usize count,
+  float targetGain,
+  float &currentGain,
+  float smoothing
+) {
+  i32 peak = 0;
+  for (usize i = 0; i < count; ++i) {
+    i32 value = source[i];
+    if (value < 0)
+      value = -value;
+    if (value > peak)
+      peak = value;
+  }
+
+  // Keep the maximum gain used within this block from pushing any sample past
+  // the 16-bit range.
+  float maxGain = currentGain > targetGain ? currentGain : targetGain;
+  float limit = 1.0f;
+  if (peak > 0 && maxGain * static_cast<float>(peak) > 32767.0f)
+    limit = 32767.0f / (maxGain * static_cast<float>(peak));
+
+  for (usize i = 0; i < count; ++i) {
+    currentGain += (targetGain - currentGain) * smoothing;
+    float value = static_cast<float>(source[i]) * currentGain * limit;
+    if (value > 32767.0f)
+      value = 32767.0f;
+    else if (value < -32768.0f)
+      value = -32768.0f;
+    destination[i] = static_cast<i16>(
+      value >= 0.0f ? value + 0.5f : value - 0.5f);
+  }
+}
 
 std::string FormatHResult(cstring what, HRESULT hr) {
   char buffer[192];
@@ -178,6 +230,14 @@ struct AudioCapturer::Impl {
 
   i64 sessionStartQpc = 0;
   i64 qpcFrequency = 1;
+
+  // Volume normalization to the game's original level.
+  bool normalizeVolume = false;
+  std::unique_ptr<AudioVolume> volume;
+  std::vector<i16> normalizedSamples;
+  float currentGain = 1.0f;
+  float gainSmoothing = 0.0f;
+  ULONGLONG nextVolumeRefreshTick = 0;
 };
 
 // ----------------------------------------------------------------------------
@@ -203,6 +263,7 @@ bool AudioCapturer::Start(
   std::function<void(const i16 *, i32, i64)> callback,
   i64 sessionStartQpc,
   std::function<void()> onExit,
+  bool normalizeVolume,
   std::string &error
 ) {
   Impl &impl = *m_impl;
@@ -217,6 +278,11 @@ bool AudioCapturer::Start(
   impl.stopRequested = false;
   impl.done = false;
   impl.ready = false;
+
+  impl.normalizeVolume = normalizeVolume;
+  impl.normalizedSamples.clear();
+  impl.currentGain = 1.0f;
+  impl.nextVolumeRefreshTick = 0;
   {
     std::lock_guard<std::mutex> lock(impl.mutex);
     impl.state = Impl::State::kPending;
@@ -503,6 +569,17 @@ bool AudioCapturer::Run(std::string &error) {
     return false;
   }
 
+  if (impl.normalizeVolume) {
+    // Created on this thread so COM calls stay in the same MTA; released at
+    // the end of Run() for the same reason.
+    impl.volume = std::make_unique<AudioVolume>();
+    impl.volume->Refresh();
+    impl.currentGain = 1.0f;
+    impl.gainSmoothing = 1.0f - std::exp(
+      -1.0f / (static_cast<float>(kSampleRate) * kGainSmoothingSeconds));
+    impl.nextVolumeRefreshTick = 0;
+  }
+
   // Publish the successful initialization so the encoder worker can add the
   // audio stream. Audio buffers may already be delivered by now; the caller
   // buffers them until the encoder opens.
@@ -580,8 +657,44 @@ bool AudioCapturer::Run(std::string &error) {
         samples = silence.data();
       }
 
+      const i16 *output = samples;
+      if (impl.normalizeVolume && impl.volume) {
+        ULONGLONG nowTick = GetTickCount64();
+        if (nowTick >= impl.nextVolumeRefreshTick) {
+          impl.volume->Refresh();
+          impl.nextVolumeRefreshTick = nowTick + kVolumeRefreshMs;
+        }
+
+        float targetGain = 1.0f;
+        if (impl.volume->HasSession()) {
+          float level = impl.volume->SessionVolume();
+          if (level > kMinSessionVolume) {
+            targetGain = 1.0f / (level * level);
+            targetGain = std::min(
+              std::max(targetGain, kMinNormalizeGain),
+              kMaxNormalizeGain);
+          }
+        }
+
+        bool apply =
+          std::fabs(targetGain - 1.0f) > 0.0001f ||
+          std::fabs(impl.currentGain - 1.0f) > 0.0001f;
+        if (apply) {
+          usize count = static_cast<usize>(frames) * kChannels;
+          impl.normalizedSamples.resize(count);
+          ApplyNormalizeGain(
+            samples,
+            impl.normalizedSamples.data(),
+            count,
+            targetGain,
+            impl.currentGain,
+            impl.gainSmoothing);
+          output = impl.normalizedSamples.data();
+        }
+      }
+
       if (impl.callback)
-        impl.callback(samples, static_cast<i32>(frames), ptsMs);
+        impl.callback(output, static_cast<i32>(frames), ptsMs);
 
       captureClient->ReleaseBuffer(frames);
     }
@@ -591,6 +704,7 @@ bool AudioCapturer::Run(std::string &error) {
   SafeRelease(&captureClient);
   SafeRelease(&audioClient);
   CloseHandle(sampleEvent);
+  impl.volume.reset();
   CoUninitialize();
   return true;
 }

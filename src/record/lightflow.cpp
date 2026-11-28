@@ -519,6 +519,7 @@ void LightFlowMod::StartAudioSession() {
     },
     m_sessionStartQpc,
     [this]() { OnAudioWorkerExit(); },
+    m_settings.normalizeAudio,
     error);
 
   if (!started) {

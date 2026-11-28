@@ -178,7 +178,14 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
     }
 
     ImGui::SameLine();
-    ImGui::SetNextItemWidth(140.0f);
+    bool normalizeAudio = mod->m_settings.normalizeAudio;
+    if (ImGui::Checkbox("Normalize volume", &normalizeAudio)) {
+      mod->m_settings.normalizeAudio = normalizeAudio;
+      mod->MarkSettingsDirty();
+    }
+
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(130.0f);
     i32 audioBitrate = mod->m_settings.audioBitrateKbps;
     if (ImGui::InputInt("Audio kbps", &audioBitrate)) {
       audioBitrate = std::min(512, std::max(16, audioBitrate));
@@ -189,6 +196,9 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
     ImGui::TextDisabled(
       "Records this game process only (WASAPI process loopback, "
       "Windows 10 2004+).");
+    ImGui::TextDisabled(
+      "Normalize volume compensates the Volume Mixer level to preserve "
+      "the game's original loudness.");
 
     ImGui::Spacing();
     ImGui::Separator();

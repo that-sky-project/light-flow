@@ -34,10 +34,15 @@ public:
   // reading taken when the recording started; the callback receives
   // millisecond timestamps relative to it. `onExit` runs on the capture thread
   // after it has stopped touching the sink.
+  //
+  // When `normalizeVolume` is set, the samples are scaled by the inverse of
+  // this process's Volume Mixer level (which process loopback applies to the
+  // capture), with a gain cap and per-block peak limiting.
   bool Start(
     std::function<void(const i16 *samples, i32 frames, i64 ptsMs)> callback,
     i64 sessionStartQpc,
     std::function<void()> onExit,
+    bool normalizeVolume,
     std::string &error
   );
 

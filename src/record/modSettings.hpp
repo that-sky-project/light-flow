@@ -23,6 +23,9 @@ struct Settings {
   // into an AAC stream next to the video.
   bool audioEnabled = true;
   i32 audioBitrateKbps = 128;
+  // Compensate the Volume Mixer level applied by process loopback so the
+  // recording keeps the game's original loudness.
+  bool normalizeAudio = true;
 
   void Load();
   void Save() const;

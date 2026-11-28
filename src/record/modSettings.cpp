@@ -15,6 +15,7 @@ void Settings::Load() {
   HTModLoader::LoadSetting("swap_red_blue", &swapRedBlue);
   HTModLoader::LoadSetting("audio_enabled", &audioEnabled);
   HTModLoader::LoadSetting("audio_bitrate_kbps", &audioBitrateKbps);
+  HTModLoader::LoadSetting("normalize_audio", &normalizeAudio);
 }
 
 void Settings::Save() const {
@@ -27,4 +28,5 @@ void Settings::Save() const {
   HTModLoader::SaveSetting("swap_red_blue", swapRedBlue);
   HTModLoader::SaveSetting("audio_enabled", audioEnabled);
   HTModLoader::SaveSetting("audio_bitrate_kbps", audioBitrateKbps);
+  HTModLoader::SaveSetting("normalize_audio", normalizeAudio);
 }

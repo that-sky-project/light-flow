@@ -144,6 +144,9 @@
     <ClInclude Include="..\src\record\audio\audioCapturer.hpp">
       <Filter>src\record\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\record\audio\audioVolume.hpp">
+      <Filter>src\record\audio</Filter>
+    </ClInclude>
     <ClInclude Include="..\src\record\media\mediaEncoder.hpp">
       <Filter>src\record\media</Filter>
     </ClInclude>
@@ -218,6 +221,9 @@
       <Filter>src\record\video</Filter>
     </ClCompile>
     <ClCompile Include="..\src\record\audio\audioCapturer.cpp">
+      <Filter>src\record\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\record\audio\audioVolume.cpp">
       <Filter>src\record\audio</Filter>
     </ClCompile>
     <ClCompile Include="..\src\record\media\mediaEncoder.cpp">
