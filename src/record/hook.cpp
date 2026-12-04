@@ -183,7 +183,7 @@ bool LinkSystemIO(
     return false;
 
   // The NetEase client needs much more functions....
-  if (profile != GameProfile::kNetEase)
+  if (profile != kGameProfile_NetEase)
     return true;
 
   if (!s_TryHook(METABINARY_FN(SystemIO, IsCapturingMovieCC, 0), systemIO))

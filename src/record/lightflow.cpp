@@ -97,7 +97,7 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
   m_settings.Load();
 
   m_lightFlowUi = new LightFlowUi();
-  m_lightFlowUi->Initialize();
+  m_lightFlowUi->Initialize(this);
   SyncSettingsToUi();
 
   m_hotkeyMenu = HTHotkeyRegisterEx(
@@ -204,6 +204,15 @@ void LightFlowMod::Update() {
     m_toggleCaptureRequested = false;
     ToggleCapture();
   }
+}
+
+
+void LightFlowMod::BuildScene() {
+  if (!m_initialized)
+    return;
+
+  if (m_lightFlowUi)
+    m_lightFlowUi->BuildScene(this);
 }
 
 void LightFlowMod::ToggleCapture() {

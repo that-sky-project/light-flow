@@ -33,11 +33,11 @@ static bool s_ResolveGameProfile(
   GameProfile *out
 ) {
   if (edition & HT_ImplSky_EditionChinese) {
-    *out = GameProfile::kNetEase;
+    *out = kGameProfile_NetEase;
     return true;
   }
   if (edition & HT_ImplSky_EditionInternation) {
-    *out = GameProfile::kTgc;
+    *out = kGameProfile_Tgc;
     return true;
   }
   return false;
@@ -76,7 +76,7 @@ __declspec(dllexport) HTStatus HTMLAPI HTModOnInit(void *) {
   HTGameStatus status = {};
   HTGetGameStatus(&status);
 
-  GameProfile profile = GameProfile::kTgc;
+  GameProfile profile = kGameProfile_Tgc;
   if (!s_ResolveGameProfile(status.edition, &profile)) {
     char message[256];
     snprintf(
@@ -138,7 +138,7 @@ __declspec(dllexport) void HTMLAPI HTModRenderGui(float timeElapsed, void *) {
     return;
 
   LightFlowMod *mod = GetLightFlowMod();
-  if (!mod->IsInitialized())
+  if (!mod || !mod->IsInitialized())
     return;
 
   static bool s_first = true;
@@ -155,6 +155,7 @@ __declspec(dllexport) void HTMLAPI HTModRenderGui(float timeElapsed, void *) {
       ctxex.ctx.pImAllocatorUserData);
   }
 
+  mod->Update();
   mod->BuildScene();
 }
 
