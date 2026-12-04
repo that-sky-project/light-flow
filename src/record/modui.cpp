@@ -11,6 +11,38 @@
 #include "utils/utf8Utils.hpp"
 
 // ---------------------------------------------------------------------------
+// [SECTION] ImGui Helper
+// ---------------------------------------------------------------------------
+
+namespace ImGui {
+
+bool BeginLightFlowSettingSection(
+  cstring label,
+  f32 lebelWidth = 160.0f
+) {
+  bool s = ImGui::BeginTable(label, 2, ImGuiTableFlags_BordersInnerV);
+  if (!s) return false;
+  ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, lebelWidth);
+  ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+}
+
+void EndLightFlowSettingSection() {
+  ImGui::EndTable();
+}
+
+#define LightFlowSettingItem(_Widget, _Label, ...) (\
+  ImGui::TableNextRow(),\
+  ImGui::TableNextColumn(),\
+  ImGui::AlignTextToFramePadding(),\
+  ImGui::TextUnformatted(_Label),\
+  ImGui::TableNextColumn(),\
+  ImGui::SetNextItemWidth(-FLT_MIN),\
+  _Widget("##" _Label, ## __VA_ARGS__)\
+)
+
+}
+
+// ---------------------------------------------------------------------------
 // [SECTION] LightFlowUi
 // ---------------------------------------------------------------------------
 
@@ -75,6 +107,7 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
   ImGui::PushID("light-flow-panel");
   ImGui::SetNextWindowSize(ImVec2(560.0f, 0.0f), ImGuiCond_FirstUseEver);
   ImGui::SetNextWindowSizeConstraints(ImVec2(480.0f, 320.0f), ImVec2(FLT_MAX, FLT_MAX));
+  ImGui::PushStyleVarX(ImGuiStyleVar_SeparatorTextAlign, 0.5f);
 
   if (ImGui::Begin("Light Flow", &open)) {
     if (ImGui::BeginTabBar("##nav")) {
@@ -90,8 +123,9 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
       ImGui::EndTabBar();
     }
   }
-
   ImGui::End();
+
+  ImGui::PopStyleVar();
   ImGui::PopID();
 
   m_menuOpen = open;
@@ -191,65 +225,78 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
     }
   }
 
-  if (ImGui::Combo("Codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
-    mod->m_settings.codec = kCodecs[codecIndex];
-    mod->MarkSettingsDirty();
-  }
+  if (ImGui::BeginLightFlowSettingSection("##VideoSettings")) {
+    if (LightFlowSettingItem(ImGui::Combo, "Codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
+      mod->m_settings.codec = kCodecs[codecIndex];
+      mod->MarkSettingsDirty();
+    }
 
-  if (ImGui::InputInt("Video bitrate (kbps)", &bitrate)) {
-    bitrate = std::max(100, bitrate);
-    mod->m_settings.bitrateKbps = bitrate;
-    mod->MarkSettingsDirty();
-  }
+    if (LightFlowSettingItem(ImGui::InputInt, "Video bitrate (kbps)", &bitrate)) {
+      bitrate = std::max(100, bitrate);
+      mod->m_settings.bitrateKbps = bitrate;
+      mod->MarkSettingsDirty();
+    }
 
-  if (ImGui::InputInt("Target video FPS (0 = every frame)", &fps)) {
-    fps = std::min(240, std::max(0, fps));
-    mod->m_targetFps = fps;
-    mod->m_settings.targetFps = fps;
-    mod->MarkSettingsDirty();
-  }
+    if (LightFlowSettingItem(ImGui::InputInt, "Target FPS", &fps)) {
+      fps = std::min(240, std::max(0, fps));
+      mod->m_targetFps = fps;
+      mod->m_settings.targetFps = fps;
+      mod->MarkSettingsDirty();
+    }
 
-  if (ImGui::SliderInt("Encoder queue", &queueSize, 1, 16)) {
-    queueSize = std::min(16, std::max(1, queueSize));
-    mod->m_queueLimit = queueSize;
-    mod->m_settings.queueSize = queueSize;
-    mod->MarkSettingsDirty();
-  }
+    if (LightFlowSettingItem(ImGui::SliderInt, "Encoder queue", &queueSize, 1, 16)) {
+      queueSize = std::min(16, std::max(1, queueSize));
+      mod->m_queueLimit = queueSize;
+      mod->m_settings.queueSize = queueSize;
+      mod->MarkSettingsDirty();
+    }
 
-  bool showOverlay = mod->m_showOverlay;
-  if (ImGui::Checkbox("Show overlay", &showOverlay)) {
-    mod->m_showOverlay = showOverlay;
-    mod->m_settings.showOverlay = showOverlay;
-    mod->MarkSettingsDirty();
-  }
+    bool swapRedBlue = mod->m_swapRedBlue;
+    if (LightFlowSettingItem(ImGui::Checkbox, "Swap R&B", &swapRedBlue)) {
+      mod->m_swapRedBlue = swapRedBlue;
+      mod->m_settings.swapRedBlue = swapRedBlue;
+      mod->MarkSettingsDirty();
+    }
 
-  bool swapRedBlue = mod->m_swapRedBlue;
-  if (ImGui::Checkbox("Swap R&B", &swapRedBlue)) {
-    mod->m_swapRedBlue = swapRedBlue;
-    mod->m_settings.swapRedBlue = swapRedBlue;
-    mod->MarkSettingsDirty();
+    ImGui::EndLightFlowSettingSection();
   }
 
   ImGui::SeparatorText("Audio");
 
-  bool audioEnabled = mod->m_settings.audioEnabled;
-  if (ImGui::Checkbox("Record audio", &audioEnabled)) {
-    mod->m_settings.audioEnabled = audioEnabled;
-    mod->MarkSettingsDirty();
+  if (ImGui::BeginLightFlowSettingSection("##AudioSettings")) {
+    bool audioEnabled = mod->m_settings.audioEnabled;
+    if (LightFlowSettingItem(ImGui::Checkbox, "Record audio", &audioEnabled)) {
+      mod->m_settings.audioEnabled = audioEnabled;
+      mod->MarkSettingsDirty();
+    }
+
+    bool normalizeAudio = mod->m_settings.normalizeAudio;
+    if (LightFlowSettingItem(ImGui::Checkbox, "Normalize volume", &normalizeAudio)) {
+      mod->m_settings.normalizeAudio = normalizeAudio;
+      mod->MarkSettingsDirty();
+    }
+
+    i32 audioBitrate = mod->m_settings.audioBitrateKbps;
+    if (LightFlowSettingItem(ImGui::InputInt, "Audio bitrate (kbps)", &audioBitrate)) {
+      audioBitrate = std::min(512, std::max(16, audioBitrate));
+      mod->m_settings.audioBitrateKbps = audioBitrate;
+      mod->MarkSettingsDirty();
+    }
+
+    ImGui::EndLightFlowSettingSection();
   }
 
-  bool normalizeAudio = mod->m_settings.normalizeAudio;
-  if (ImGui::Checkbox("Normalize volume", &normalizeAudio)) {
-    mod->m_settings.normalizeAudio = normalizeAudio;
-    mod->MarkSettingsDirty();
-  }
+  ImGui::SeparatorText("Misc");
 
-  ImGui::SetNextItemWidth(130.0f);
-  i32 audioBitrate = mod->m_settings.audioBitrateKbps;
-  if (ImGui::InputInt("Audio bitrate (kbps)", &audioBitrate)) {
-    audioBitrate = std::min(512, std::max(16, audioBitrate));
-    mod->m_settings.audioBitrateKbps = audioBitrate;
-    mod->MarkSettingsDirty();
+  if (ImGui::BeginLightFlowSettingSection("##AudioSettings")) {
+
+    bool showOverlay = mod->m_showOverlay;
+    if (LightFlowSettingItem(ImGui::Checkbox, "Show overlay", &showOverlay)) {
+      mod->m_showOverlay = showOverlay;
+      mod->m_settings.showOverlay = showOverlay;
+      mod->MarkSettingsDirty();
+    }
+    ImGui::EndLightFlowSettingSection();
   }
 
   // ImGui::TextDisabled(
@@ -258,9 +305,6 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   // ImGui::TextDisabled(
   //   "Normalize volume compensates the Volume Mixer level to preserve "
   //   "the game's original loudness.");
-
-  ImGui::Spacing();
-  ImGui::Separator();
 }
 
 void LightFlowUi::m_DrawAbouts(
