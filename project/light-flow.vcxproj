@@ -140,14 +140,13 @@
       <LightFlowRuntime Include="$(ProjectDir)..\libraries\ffmpeg\bin\swscale-8.dll" />
       <LightFlowRuntime Include="$(ProjectDir)..\libraries\ffmpeg\bin\avcodec-61.dll" />
       <LightFlowRuntime Include="$(ProjectDir)..\libraries\ffmpeg\bin\avformat-61.dll" />
+      <LightFlowRuntime Include="$(ProjectDir)..\manifest.json" />
+    </ItemGroup>
+    <ItemGroup>
+      <LightFlowResources Include="$(ProjectDir)..\Data\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(LightFlowRuntime)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
-    <MakeDir Directories="$(OutDir)Data\Manifests" />
-    <MakeDir Directories="$(OutDir)Data\Strings" />
-    <Copy SourceFiles="$(ProjectDir)..\Data\Manifests\BinaryDescriptor.json" DestinationFolder="$(OutDir)Data\Manifests" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)..\Data\Strings\zh_CN.lang" DestinationFolder="$(OutDir)Data\Strings" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)..\Data\Strings\en_US.lang" DestinationFolder="$(OutDir)Data\Strings" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)..\manifest.json" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(LightFlowResources)" DestinationFolder="$(OutputPath)Data\%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
