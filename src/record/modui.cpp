@@ -8,7 +8,8 @@
 
 #include "record/modui.hpp"
 #include "utils/fsUtils.hpp"
-#include "utils/utf8Utils.hpp"
+#include "utils/stringUtils.hpp"
+
 
 // ---------------------------------------------------------------------------
 // [SECTION] ImGui Helper
@@ -340,7 +341,7 @@ void LightFlowUi::m_BrowseOutput(LightFlowMod *mod) {
   std::string current(m_outputBuffer);
 
   if (current.find("://") == std::string::npos && !current.empty()) {
-    std::wstring wide = Utf8Utils::ToWide(current);
+    std::wstring wide = utf8towcs(current);
     wcsncpy_s(file, wide.c_str(), _TRUNCATE);
   } else {
     wcscpy_s(file, L"light-flow.mp4");
@@ -362,7 +363,7 @@ void LightFlowUi::m_BrowseOutput(LightFlowMod *mod) {
   if (!GetSaveFileNameW(&dialog))
     return;
 
-  std::string output = Utf8Utils::ToUtf8(file);
+  std::string output = wcstoutf8(file);
   snprintf(m_outputBuffer, sizeof(m_outputBuffer), "%s", output.c_str());
 
   mod->m_settings.output = output;

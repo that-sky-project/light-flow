@@ -11,7 +11,7 @@
 #include "utils/logger.hpp"
 #include "utils/pathUtils.hpp"
 #include "utils/fsUtils.hpp"
-#include "utils/utf8Utils.hpp"
+#include "utils/stringUtils.hpp"
 #include "utils/winapicall.hpp"
 #include "skylink/skyRenderer.hpp"
 #include "skylink/skySystemIO.hpp"
@@ -117,7 +117,7 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
     LOGW("Cannot register the F9 hotkey");
 
   LOG("LightFlowMod initialized (%s edition).", GetGameProfileName(profile));
-  LOG("Mod folder: %s", Utf8Utils::ToUtf8(m_modFolder).c_str());
+  LOG("Mod folder: %s", wcstoutf8(m_modFolder).c_str());
 
   SetStatus("Ready. F8 opens the panel, F9 starts/stops recording.");
   return true;
