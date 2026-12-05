@@ -9,7 +9,7 @@
 
 "mod_settings_video" = "视频设置";
 "mod_settings_video_codec" = "编码器";
-"mod_settings_video_bitrate" = "视频码率";
+"mod_settings_video_bitrate" = "视频码率 (kbps)";
 "mod_settings_video_fps" = "目标帧率";
 "mod_settings_video_queue" = "帧队列大小";
 "mod_settings_video_swaprb" = "交换红蓝通道";
@@ -17,7 +17,7 @@
 "mod_settings_audio" = "音频设置";
 "mod_settings_audio_enable" = "录制音频";
 "mod_settings_audio_normalize" = "归一化音量";
-"mod_settings_audio_bitrate" = "音频码率";
+"mod_settings_audio_bitrate" = "音频码率 (kbps)";
 
 "mod_settings_overlay" = "叠加界面设置";
 "mod_settings_overlay_language" = "语言";
