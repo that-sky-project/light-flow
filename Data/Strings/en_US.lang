@@ -1,0 +1,23 @@
+"mod_window_name" = "Light Flow";
+"mod_window_nav_recording" = "Recording";
+"mod_window_nav_settings" = "Abouts & Settings";
+
+"mod_abouts_name" = "Light Flow";
+"mod_abouts_description" = "High quality in-game recording mod for Sky:CotL.";
+"mod_abouts_github_repo" = "<Github Repo>";
+"mod_abouts_bug_report" = "<Bug Report>";
+
+"mod_settings_video" = "Video";
+"mod_settings_video_codec" = "Codec";
+"mod_settings_video_bitrate" = "Video bitrate (kbps)";
+"mod_settings_video_fps" = "Target FPS";
+"mod_settings_video_queue" = "Encoder queue";
+"mod_settings_video_swaprb" = "Swap R&B";
+
+"mod_settings_audio" = "Audio";
+"mod_settings_audio_enable" = "Record audio";
+"mod_settings_audio_normalize" = "Normalize volume";
+"mod_settings_audio_bitrate" = "Audio bitrate (kbps)";
+
+"mod_settings_overlay" = "Overlay";
+"mod_settings_overlay_enable" = "Show overlay";
