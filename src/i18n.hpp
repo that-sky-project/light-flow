@@ -9,7 +9,7 @@ void SetLocale(cstring name);
 
 cstring GetString(cstring key);
 
-// Returns "<localized>" "##" "<key>"
+// Returns "<localized>" "###" "<key>"
 TgcString GetStringAsImGuiId(cstring key);
 
 }

@@ -1,4 +1,4 @@
-"mod_window_name" = "流光";
+"light_flow_mod_window_name" = "流光";
 "mod_window_nav_recording" = "录制";
 "mod_window_nav_settings" = "设置/关于";
 
@@ -20,4 +20,5 @@
 "mod_settings_audio_bitrate" = "音频码率";
 
 "mod_settings_overlay" = "叠加界面设置";
+"mod_settings_overlay_language" = "语言";
 "mod_settings_overlay_enable" = "显示叠加界面";

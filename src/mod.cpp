@@ -12,6 +12,7 @@ extern "C" {
 #include "utils/types.hpp"
 #include "utils/assert.hpp"
 #include "utils/logger.hpp"
+#include "utils/pathUtils.hpp"
 #include "utils/fsUtils.hpp"
 #include "utils/winapicall.hpp"
 #include "metabinary/binaryDescriptor.hpp"
@@ -95,15 +96,13 @@ __declspec(dllexport) HTStatus HTMLAPI HTModOnInit(void *) {
   LOG("Game edition: %s", GetGameProfileName(profile));
 
   // 2. Load the descriptor list for this edition.
-  TgcWString path = folder + L"\\Data\\Manifests\\BinaryDescriptor.json";
+  TgcWString path = PathUtils::Join({ folder, L"\\Data\\Manifests\\BinaryDescriptor.json" });
   TgcString json = FsUtils::ReadFileUtf8(path);
 
   if (json.empty()) {
-    LOGE("Cannot read Data\\Manifests\\BinaryDescriptor.json");
+    LOGE("Cannot read BinaryDescriptor.json");
     return HT_FAIL;
   }
-
-  I18N::SetLocale("zh_CN");
 
   auto *binaryDescriptorBarn = new BinaryDescriptorBarn();
   binaryDescriptorBarn->Initialize(json.c_str(), GetGameProfileName(profile));

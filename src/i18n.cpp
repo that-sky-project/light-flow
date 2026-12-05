@@ -4,6 +4,7 @@
 #include "utils/fsUtils.hpp"
 #include "utils/loaderUtils.hpp"
 #include "utils/stringUtils.hpp"
+#include "utils/pathUtils.hpp"
 #include "utils/logger.hpp"
 #include "i18n.hpp"
 
@@ -20,8 +21,11 @@ void I18N::SetLocale(
   }
 
   sf_t *strings = sfNew();
-  TgcWString folder = Win64SysCall::GetModuleFolder(HTModLoader::GetCurrentModuleHandle());
-  TgcWString path = folder + L"\\Data\\Strings\\" + utf8towcs(name) + L".lang";
+  TgcWString path = PathUtils::Join({
+    Win64SysCall::GetModuleFolder(HTModLoader::GetCurrentModuleHandle()),
+    L"Data\\Strings",
+    utf8towcs(name) + L".lang"
+  });
   TgcString raw = FsUtils::ReadFileUtf8(path);
 
   if (raw.empty()) {
@@ -36,7 +40,7 @@ void I18N::SetLocale(
     return;
   }
 
-  g_activeLocale = strings;
+  g_locales[name] = g_activeLocale = strings;
 }
 
 cstring I18N::GetString(
@@ -51,5 +55,5 @@ TgcString I18N::GetStringAsImGuiId(
   cstring key
 ) {
   TgcString r = I18N::GetString(key);
-  return r + "##" + key;
+  return r + "###" + key;
 }

@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 void Settings::Load() {
+  HTModLoader::LoadSetting("language", &language);
   HTModLoader::LoadSetting("output", &output);
   HTModLoader::LoadSetting("codec", &codec);
   HTModLoader::LoadSetting("bitrate_kbps", &bitrateKbps);
@@ -19,6 +20,7 @@ void Settings::Load() {
 }
 
 void Settings::Save() const {
+  HTModLoader::SaveSetting("language", language);
   HTModLoader::SaveSetting("output", output);
   HTModLoader::SaveSetting("codec", codec);
   HTModLoader::SaveSetting("bitrate_kbps", bitrateKbps);

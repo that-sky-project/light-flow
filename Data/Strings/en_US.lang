@@ -1,4 +1,4 @@
-"mod_window_name" = "Light Flow";
+"light_flow_mod_window_name" = "Light Flow";
 "mod_window_nav_recording" = "Recording";
 "mod_window_nav_settings" = "Abouts & Settings";
 
@@ -20,4 +20,5 @@
 "mod_settings_audio_bitrate" = "Audio bitrate (kbps)";
 
 "mod_settings_overlay" = "Overlay";
+"mod_settings_overlay_language" = "Language";
 "mod_settings_overlay_enable" = "Show overlay";

@@ -113,7 +113,7 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
   ImGui::SetNextWindowSizeConstraints(ImVec2(480.0f, 320.0f), ImVec2(FLT_MAX, FLT_MAX));
   ImGui::PushStyleVarX(ImGuiStyleVar_SeparatorTextAlign, 0.5f);
 
-  if (ImGui::Begin(T_ID("mod_window_name"), &open)) {
+  if (ImGui::Begin(T_ID("light_flow_mod_window_name"), &open)) {
     if (ImGui::BeginTabBar("##nav")) {
       if (ImGui::BeginTabItem(T_ID("mod_window_nav_recording"))) {
         m_DrawRecoringTab(mod);
@@ -210,21 +210,31 @@ void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
 void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   ImGui::SeparatorText(T("mod_settings_video"));
 
-  std::string codec;
+  TgcString codec;
+  TgcString language;
   i32 bitrate = 12000;
   i32 fps = 30;
   i32 queueSize = 4;
   {
+    language = mod->m_settings.language;
     codec = mod->m_settings.codec;
     bitrate = mod->m_settings.bitrateKbps;
     fps = mod->m_settings.targetFps;
     queueSize = mod->m_settings.queueSize;
   }
 
-  int codecIndex = 0;
+  i32 codecIndex = 0;
   for (int i = 0; i < IM_ARRAYSIZE(kCodecs); ++i) {
     if (codec == kCodecs[i]) {
       codecIndex = i;
+      break;
+    }
+  }
+
+  i32 languageIdx = 0;
+  for (int i = 0; i < IM_ARRAYSIZE(kLanguageKeys); ++i) {
+    if (language == kLanguageKeys[i]) {
+      languageIdx = i;
       break;
     }
   }
@@ -292,7 +302,12 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
 
   ImGui::SeparatorText(T("mod_settings_overlay"));
 
-  if (ImGui::BeginLightFlowSettingSection("##MiscSettings")) {
+  if (ImGui::BeginLightFlowSettingSection("##OverlaySettings")) {
+    if (LightFlowSettingItem(ImGui::Combo, "mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages))) {
+      mod->m_settings.language = kLanguageKeys[languageIdx];
+      I18N::SetLocale(kLanguageKeys[languageIdx]);
+      mod->MarkSettingsDirty();
+    }
 
     bool showOverlay = mod->m_showOverlay;
     if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_overlay_enable", &showOverlay)) {
@@ -300,6 +315,7 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
       mod->m_settings.showOverlay = showOverlay;
       mod->MarkSettingsDirty();
     }
+
     ImGui::EndLightFlowSettingSection();
   }
 

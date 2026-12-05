@@ -8,6 +8,7 @@
 // ----------------------------------------------------------------------------
 
 struct Settings {
+  TgcString language = "en_US";
   // Empty means "auto": <mod folder>\captures\light-flow-<timestamp>.mp4.
   // A value containing "://" is used as a network URL (rtmp://, srt://, ...).
   TgcString output;

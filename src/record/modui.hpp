@@ -20,6 +20,16 @@ public:
     "hevc_nvenc"
   };
 
+  static constexpr const char *kLanguages[] = {
+    "English",
+    "简体中文"
+  };
+
+  static constexpr const char *kLanguageKeys[] = {
+    "en_US",
+    "zh_CN"
+  };
+
   LightFlowUi() = default;
   ~LightFlowUi() = default;
   LightFlowUi(const LightFlowUi &) = delete;

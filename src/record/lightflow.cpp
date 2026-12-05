@@ -20,6 +20,7 @@
 #include "record/hook.hpp"
 #include "record/media/mediaEncoder.hpp"
 #include "record/lightflow.hpp"
+#include "i18n.hpp"
 
 static LightFlowMod *g_lightFlow = nullptr;
 
@@ -96,6 +97,8 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
   MediaEncoder::GlobalInitialize();
   m_settings.Load();
 
+  I18N::SetLocale(m_settings.language.c_str());
+
   m_lightFlowUi = new LightFlowUi();
   m_lightFlowUi->Initialize(this);
   SyncSettingsToUi();
@@ -109,17 +112,17 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
   if (m_hotkeyMenu != HT_INVALID_HANDLE)
     HTHotkeyListen(m_hotkeyMenu, HotkeyToggleMenu);
   else
-    LOGW("Cannot register the F8 hotkey");
+    LOGW("Cannot register ToggleMenu hotkey");
 
   if (m_hotkeyCapture != HT_INVALID_HANDLE)
     HTHotkeyListen(m_hotkeyCapture, HotkeyToggleCapture);
   else
-    LOGW("Cannot register the F9 hotkey");
+    LOGW("Cannot register ToggleCapture hotkey");
 
   LOG("LightFlowMod initialized (%s edition).", GetGameProfileName(profile));
   LOG("Mod folder: %s", wcstoutf8(m_modFolder).c_str());
 
-  SetStatus("Ready. F8 opens the panel, F9 starts/stops recording.");
+  SetStatus("Ready.");
   return true;
 }
 
