@@ -9,7 +9,7 @@
 #include "record/modui.hpp"
 #include "utils/fsUtils.hpp"
 #include "utils/stringUtils.hpp"
-
+#include "i18n.hpp"
 
 // ---------------------------------------------------------------------------
 // [SECTION] ImGui Helper
@@ -18,24 +18,27 @@
 namespace ImGui {
 
 bool BeginLightFlowSettingSection(
-  cstring label,
-  f32 lebelWidth = 160.0f
+  cstring label
 ) {
-  bool s = ImGui::BeginTable(label, 2, ImGuiTableFlags_BordersInnerV);
+  bool s = ImGui::BeginTable(label, 2);
   if (!s) return false;
-  ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, lebelWidth);
+  f32 width = std::max(ImGui::GetWindowSize().x * 0.25f, 160.0f);
+  ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, width);
   ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+  return true;
 }
 
 void EndLightFlowSettingSection() {
   ImGui::EndTable();
 }
 
+//void NextLightFlowSettingItem(cstring label) { }
+
 #define LightFlowSettingItem(_Widget, _Label, ...) (\
   ImGui::TableNextRow(),\
   ImGui::TableNextColumn(),\
   ImGui::AlignTextToFramePadding(),\
-  ImGui::TextUnformatted(_Label),\
+  ImGui::TextUnformatted(T(_Label)),\
   ImGui::TableNextColumn(),\
   ImGui::SetNextItemWidth(-FLT_MIN),\
   _Widget("##" _Label, ## __VA_ARGS__)\
@@ -110,13 +113,13 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
   ImGui::SetNextWindowSizeConstraints(ImVec2(480.0f, 320.0f), ImVec2(FLT_MAX, FLT_MAX));
   ImGui::PushStyleVarX(ImGuiStyleVar_SeparatorTextAlign, 0.5f);
 
-  if (ImGui::Begin("Light Flow", &open)) {
+  if (ImGui::Begin(T_ID("mod_window_name"), &open)) {
     if (ImGui::BeginTabBar("##nav")) {
-      if (ImGui::BeginTabItem("Recording")) {
+      if (ImGui::BeginTabItem(T_ID("mod_window_nav_recording"))) {
         m_DrawRecoringTab(mod);
         ImGui::EndTabItem();
       }
-      if (ImGui::BeginTabItem("Settings & Abouts")) {
+      if (ImGui::BeginTabItem(T_ID("mod_window_nav_settings"))) {
         m_DrawAbouts(mod);
         m_DrawSettings(mod);
         ImGui::EndTabItem();
@@ -205,7 +208,7 @@ void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
 }
 
 void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
-  ImGui::SeparatorText("Video");
+  ImGui::SeparatorText(T("mod_settings_video"));
 
   std::string codec;
   i32 bitrate = 12000;
@@ -227,25 +230,25 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   }
 
   if (ImGui::BeginLightFlowSettingSection("##VideoSettings")) {
-    if (LightFlowSettingItem(ImGui::Combo, "Codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
+    if (LightFlowSettingItem(ImGui::Combo, "mod_settings_video_codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
       mod->m_settings.codec = kCodecs[codecIndex];
       mod->MarkSettingsDirty();
     }
 
-    if (LightFlowSettingItem(ImGui::InputInt, "Video bitrate (kbps)", &bitrate)) {
+    if (LightFlowSettingItem(ImGui::InputInt, "mod_settings_video_bitrate", &bitrate)) {
       bitrate = std::max(100, bitrate);
       mod->m_settings.bitrateKbps = bitrate;
       mod->MarkSettingsDirty();
     }
 
-    if (LightFlowSettingItem(ImGui::InputInt, "Target FPS", &fps)) {
+    if (LightFlowSettingItem(ImGui::InputInt, "mod_settings_video_fps", &fps)) {
       fps = std::min(240, std::max(0, fps));
       mod->m_targetFps = fps;
       mod->m_settings.targetFps = fps;
       mod->MarkSettingsDirty();
     }
 
-    if (LightFlowSettingItem(ImGui::SliderInt, "Encoder queue", &queueSize, 1, 16)) {
+    if (LightFlowSettingItem(ImGui::SliderInt, "mod_settings_video_queue", &queueSize, 1, 16)) {
       queueSize = std::min(16, std::max(1, queueSize));
       mod->m_queueLimit = queueSize;
       mod->m_settings.queueSize = queueSize;
@@ -253,7 +256,7 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
     }
 
     bool swapRedBlue = mod->m_swapRedBlue;
-    if (LightFlowSettingItem(ImGui::Checkbox, "Swap R&B", &swapRedBlue)) {
+    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_video_swaprb", &swapRedBlue)) {
       mod->m_swapRedBlue = swapRedBlue;
       mod->m_settings.swapRedBlue = swapRedBlue;
       mod->MarkSettingsDirty();
@@ -262,23 +265,23 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
     ImGui::EndLightFlowSettingSection();
   }
 
-  ImGui::SeparatorText("Audio");
+  ImGui::SeparatorText(T("mod_settings_audio"));
 
   if (ImGui::BeginLightFlowSettingSection("##AudioSettings")) {
     bool audioEnabled = mod->m_settings.audioEnabled;
-    if (LightFlowSettingItem(ImGui::Checkbox, "Record audio", &audioEnabled)) {
+    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_audio_enable", &audioEnabled)) {
       mod->m_settings.audioEnabled = audioEnabled;
       mod->MarkSettingsDirty();
     }
 
     bool normalizeAudio = mod->m_settings.normalizeAudio;
-    if (LightFlowSettingItem(ImGui::Checkbox, "Normalize volume", &normalizeAudio)) {
+    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_audio_normalize", &normalizeAudio)) {
       mod->m_settings.normalizeAudio = normalizeAudio;
       mod->MarkSettingsDirty();
     }
 
     i32 audioBitrate = mod->m_settings.audioBitrateKbps;
-    if (LightFlowSettingItem(ImGui::InputInt, "Audio bitrate (kbps)", &audioBitrate)) {
+    if (LightFlowSettingItem(ImGui::InputInt, "mod_settings_audio_bitrate", &audioBitrate)) {
       audioBitrate = std::min(512, std::max(16, audioBitrate));
       mod->m_settings.audioBitrateKbps = audioBitrate;
       mod->MarkSettingsDirty();
@@ -287,12 +290,12 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
     ImGui::EndLightFlowSettingSection();
   }
 
-  ImGui::SeparatorText("Misc");
+  ImGui::SeparatorText(T("mod_settings_overlay"));
 
-  if (ImGui::BeginLightFlowSettingSection("##AudioSettings")) {
+  if (ImGui::BeginLightFlowSettingSection("##MiscSettings")) {
 
     bool showOverlay = mod->m_showOverlay;
-    if (LightFlowSettingItem(ImGui::Checkbox, "Show overlay", &showOverlay)) {
+    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_overlay_enable", &showOverlay)) {
       mod->m_showOverlay = showOverlay;
       mod->m_settings.showOverlay = showOverlay;
       mod->MarkSettingsDirty();
@@ -319,20 +322,23 @@ void LightFlowUi::m_DrawAbouts(
   ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.5f);
 
   // align: center
-  ImGui::SameLine((ImGui::GetWindowSize().x - ImGui::CalcTextSize("Light Flow").x) * 0.5f); 
-  ImGui::Text("Light Flow");
+  cstring title = I18N::GetString("mod_abouts_name");
+  ImGui::SameLine((ImGui::GetWindowSize().x - ImGui::CalcTextSize(title).x) * 0.5f); 
+  ImGui::Text(title);
 
   ImGui::PopStyleColor();
   ImGui::PopFont();
 
-  ImGui::TextWrapped("High quality in-game recording mod for Sky:CotL.");
+  ImGui::Separator();
+
+  ImGui::TextWrapped(I18N::GetString("mod_abouts_description"));
 
   ImGui::TextLinkOpenURL(
-    "<GitHub Repo>",
+    I18N::GetString("mod_abouts_github_repo"),
     "https://www.github.com/that-sky-project/light-flow");
   ImGui::SameLine();
   ImGui::TextLinkOpenURL(
-    "<Bug Report>",
+    I18N::GetString("mod_abouts_bug_report"),
     "https://www.github.com/that-sky-project/light-flow/issues");
 }
 

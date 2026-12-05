@@ -922,7 +922,7 @@ std::string LightFlowMod::ResolveOutputPath(std::string &error) {
     if (configured.find("://") != std::string::npos)
       return configured;
 
-    std::wstring path = Utf8Utils::ToWide(configured);
+    std::wstring path = utf8towcs(configured);
     if (path.empty()) {
       error = "output path is not valid UTF-8";
       return std::string();
@@ -933,21 +933,21 @@ std::string LightFlowMod::ResolveOutputPath(std::string &error) {
 
     std::wstring parent = PathUtils::ParentPath(path);
     if (!parent.empty() && !FsUtils::EnsureDirectory(parent)) {
-      error = "cannot create output directory: " + Utf8Utils::ToUtf8(parent);
+      error = "cannot create output directory: " + wcstoutf8(parent);
       return std::string();
     }
 
-    return Utf8Utils::ToUtf8(path);
+    return wcstoutf8(path);
   }
 
   if (!FsUtils::EnsureDirectory(m_capturesFolder)) {
     error = "cannot create captures directory: " +
-            Utf8Utils::ToUtf8(m_capturesFolder);
+            wcstoutf8(m_capturesFolder);
     return std::string();
   }
 
   std::wstring path = PathUtils::Join({m_capturesFolder, TimestampName()});
-  return Utf8Utils::ToUtf8(path);
+  return wcstoutf8(path);
 }
 
 void LightFlowMod::SetStatus(const char *format, ...) {

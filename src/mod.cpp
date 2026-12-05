@@ -18,6 +18,7 @@ extern "C" {
 #include "metabinary/metabinary.hpp"
 #include "record/lightflow.hpp"
 #include "record/hook.hpp"
+#include "i18n.hpp"
 
 // ----------------------------------------------------------------------------
 // [SECTION] Globals
@@ -101,6 +102,8 @@ __declspec(dllexport) HTStatus HTMLAPI HTModOnInit(void *) {
     LOGE("Cannot read Data\\Manifests\\BinaryDescriptor.json");
     return HT_FAIL;
   }
+
+  I18N::SetLocale("zh_CN");
 
   auto *binaryDescriptorBarn = new BinaryDescriptorBarn();
   binaryDescriptorBarn->Initialize(json.c_str(), GetGameProfileName(profile));

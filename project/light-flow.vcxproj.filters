@@ -40,6 +40,9 @@
     <Filter Include="src\record\media">
       <UniqueIdentifier>{c3f0e2a6-3b6e-4f0a-9a43-6a2f0d9b5c11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="libraries\stringutils">
+      <UniqueIdentifier>{1b35423c-cce8-40cd-bde0-768e570cbd4c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\utils\types.hpp">
@@ -150,6 +153,15 @@
     <ClInclude Include="..\src\record\media\mediaEncoder.hpp">
       <Filter>src\record\media</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\i18n.hpp">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libraries\stringutils\sf.h">
+      <Filter>libraries\stringutils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libraries\stringutils\sf-private.h">
+      <Filter>libraries\stringutils</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\utils\assert.cpp">
@@ -182,9 +194,6 @@
       <Filter>src\utils</Filter>
     </ClCompile>
     <ClCompile Include="..\src\utils\pathUtils.cpp">
-      <Filter>src\utils</Filter>
-    </ClCompile>
-    <ClCompile Include="..\src\utils\utf8Utils.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
     <ClCompile Include="..\src\utils\winapicall.cpp">
@@ -228,6 +237,18 @@
     </ClCompile>
     <ClCompile Include="..\src\record\media\mediaEncoder.cpp">
       <Filter>src\record\media</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libraries\stringutils\sf-core.c">
+      <Filter>libraries\stringutils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libraries\stringutils\sf-simple.c">
+      <Filter>libraries\stringutils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\stringUtils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\i18n.cpp">
+      <Filter>src</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
