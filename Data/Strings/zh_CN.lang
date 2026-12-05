@@ -1,6 +1,6 @@
 "light_flow_mod_window_name" = "流光";
 "mod_window_nav_recording" = "录制";
-"mod_window_nav_settings" = "设置/关于";
+"mod_window_nav_settings" = "关于 & 设置";
 
 "mod_abouts_name" = "流光";
 "mod_abouts_description" = "《光·遇》高质量内录MOD";
@@ -11,7 +11,7 @@
 "mod_settings_video_codec" = "编码器";
 "mod_settings_video_bitrate" = "视频码率 (kbps)";
 "mod_settings_video_fps" = "目标帧率";
-"mod_settings_video_queue" = "帧队列大小";
+"mod_settings_video_queue" = "编码器队列大小";
 "mod_settings_video_swaprb" = "交换红蓝通道";
 
 "mod_settings_audio" = "音频设置";
@@ -20,5 +20,5 @@
 "mod_settings_audio_bitrate" = "音频码率 (kbps)";
 
 "mod_settings_overlay" = "叠加界面设置";
-"mod_settings_overlay_language" = "语言";
+"mod_settings_overlay_language" = "显示语言";
 "mod_settings_overlay_enable" = "显示叠加界面";
