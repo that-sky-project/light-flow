@@ -16,7 +16,7 @@
 #include "utils/types.hpp"
 #include "skylink/skyCompositor.hpp"
 #include "record/modSettings.hpp"
-#include "record/modui.hpp"
+#include "modui/modui.hpp"
 #include "record/audio/audioCapturer.hpp"
 #include "record/video/frameGrabber.hpp"
 

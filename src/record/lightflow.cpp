@@ -16,11 +16,11 @@
 #include "skylink/skyRenderer.hpp"
 #include "skylink/skySystemIO.hpp"
 #include "skylink/skyTexture.hpp"
-#include "record/modui.hpp"
+#include "modui/modui.hpp"
 #include "record/hook.hpp"
 #include "record/media/mediaEncoder.hpp"
 #include "record/lightflow.hpp"
-#include "i18n.hpp"
+#include "modui/i18n.hpp"
 
 static LightFlowMod *g_lightFlow = nullptr;
 

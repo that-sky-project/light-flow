@@ -6,10 +6,10 @@
 #include <shellapi.h>
 #include <imgui.h>
 
-#include "record/modui.hpp"
+#include "modui/modui.hpp"
 #include "utils/fsUtils.hpp"
 #include "utils/stringUtils.hpp"
-#include "i18n.hpp"
+#include "modui/i18n.hpp"
 
 // ---------------------------------------------------------------------------
 // [SECTION] ImGui Helper

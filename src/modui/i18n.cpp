@@ -6,7 +6,7 @@
 #include "utils/stringUtils.hpp"
 #include "utils/pathUtils.hpp"
 #include "utils/logger.hpp"
-#include "i18n.hpp"
+#include "modui/i18n.hpp"
 
 static std::unordered_map<TgcString, sf_t *> g_locales;
 static sf_t *g_activeLocale = nullptr;

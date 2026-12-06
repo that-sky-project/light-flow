@@ -19,7 +19,7 @@ extern "C" {
 #include "metabinary/metabinary.hpp"
 #include "record/lightflow.hpp"
 #include "record/hook.hpp"
-#include "i18n.hpp"
+#include "modui/i18n.hpp"
 
 // ----------------------------------------------------------------------------
 // [SECTION] Globals
