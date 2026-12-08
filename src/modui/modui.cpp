@@ -174,22 +174,19 @@ void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
 }
 
 void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
-  TgcString codec = mod->m_settings.codec;
-  TgcString language = mod->m_settings.language;
-
   Settings local = mod->m_settings;
 
-  i32 codecIndex = 0;
+  i32 codecIdx = 0;
   for (int i = 0; i < IM_ARRAYSIZE(kCodecs); ++i) {
-    if (codec == kCodecs[i]) {
-      codecIndex = i;
+    if (local.codec == kCodecs[i]) {
+      codecIdx = i;
       break;
     }
   }
 
   i32 languageIdx = 0;
   for (int i = 0; i < IM_ARRAYSIZE(kLanguageKeys); ++i) {
-    if (language == kLanguageKeys[i]) {
+    if (local.language == kLanguageKeys[i]) {
       languageIdx = i;
       break;
     }
@@ -198,9 +195,8 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   ImGui::SeparatorText(T("mod_settings_video"));
 
   if (Ui::BeginSettingSection("##VideoSettings")) {
-    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
-      local.codec = kCodecs[codecIndex];
-    }
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIdx, kCodecs, IM_ARRAYSIZE(kCodecs)))
+      local.codec = kCodecs[codecIdx];
 
     Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_bitrate", &local.bitrateKbps);
     Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_fps", &local.targetFps);
@@ -223,23 +219,20 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   ImGui::SeparatorText(T("mod_settings_overlay"));
 
   if (Ui::BeginSettingSection("##OverlaySettings")) {
-    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages))) {
-      mod->m_settings.language = kLanguageKeys[languageIdx];
-      I18N::SetLocale(kLanguageKeys[languageIdx]);
-      mod->MarkSettingsDirty();
-    }
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages)))
+      local.language = kLanguageKeys[languageIdx];
 
     Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_overlay_enable", "mod_settings_tooltip_overlay_enable", &local.showOverlay);
 
     Ui::EndSettingSection();
   }
 
-  // ImGui::TextDisabled(
-  //   "Records this game process only (WASAPI process loopback, "
-  //   "Windows 10 2004+).");
-  // ImGui::TextDisabled(
-  //   "Normalize volume compensates the Volume Mixer level to preserve "
-  //   "the game's original loudness.");
+  if (local == mod->m_settings)
+    return;
+
+  I18N::SetLocale(local.language.c_str());
+  mod->m_settings = local;
+  mod->MarkSettingsDirty();
 }
 
 void LightFlowUi::m_DrawAbouts(

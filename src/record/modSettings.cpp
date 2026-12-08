@@ -43,6 +43,16 @@ void Settings::Save() const {
 }
 
 bool Settings::operator==(const Settings &rhs) const {
-  
+  return rhs.language == language
+    && rhs.output == output
+    && rhs.codec == codec
+    && rhs.bitrateKbps == bitrateKbps
+    && rhs.targetFps == targetFps
+    && rhs.queueSize == queueSize
+    && rhs.showOverlay == showOverlay
+    && rhs.swapRedBlue == swapRedBlue
+    && rhs.audioEnabled == audioEnabled
+    && rhs.audioBitrateKbps == audioBitrateKbps
+    && rhs.normalizeAudio == normalizeAudio;
 }
 
