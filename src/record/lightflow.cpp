@@ -150,6 +150,7 @@ void LightFlowMod::Shutdown() {
 }
 
 void LightFlowMod::MarkSettingsDirty() {
+  LOGI("Settings dirty.");
   m_settingsDirty = true;
   m_settingsDirtyTime = std::chrono::steady_clock::now();
 }
@@ -201,7 +202,6 @@ void LightFlowMod::Update() {
     ToggleCapture();
   }
 }
-
 
 void LightFlowMod::BuildScene() {
   if (!m_initialized)

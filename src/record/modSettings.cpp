@@ -1,4 +1,5 @@
 ﻿#include <utility>
+#include "utils/logger.hpp"
 #include "utils/loaderUtils.hpp"
 #include "record/modSettings.hpp"
 
@@ -26,6 +27,8 @@ void Settings::Load() {
   HTModLoader::LoadSetting("audio_bitrate_kbps", &audioBitrateKbps);
   HTModLoader::LoadSetting("normalize_audio", &normalizeAudio);
   Validate();
+
+  LOG("Settings loaded.");
 }
 
 void Settings::Save() const {
@@ -40,6 +43,8 @@ void Settings::Save() const {
   HTModLoader::SaveSetting("audio_enabled", audioEnabled);
   HTModLoader::SaveSetting("audio_bitrate_kbps", audioBitrateKbps);
   HTModLoader::SaveSetting("normalize_audio", normalizeAudio);
+
+  LOG("Settings saved.");
 }
 
 bool Settings::operator==(const Settings &rhs) const {
