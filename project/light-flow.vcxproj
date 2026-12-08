@@ -15,6 +15,8 @@
     <ClInclude Include="..\libraries\imgui\imstb_rectpack.h" />
     <ClInclude Include="..\libraries\imgui\imstb_textedit.h" />
     <ClInclude Include="..\libraries\imgui\imstb_truetype.h" />
+    <ClInclude Include="..\libraries\implot\implot.h" />
+    <ClInclude Include="..\libraries\implot\implot_internal.h" />
     <ClInclude Include="..\libraries\stringutils\sf-private.h" />
     <ClInclude Include="..\libraries\stringutils\sf.h" />
     <ClInclude Include="..\src\metabinary\binaryDescPatternMatch.hpp" />
@@ -54,6 +56,8 @@
     <ClCompile Include="..\libraries\imgui\imgui_draw.cpp" />
     <ClCompile Include="..\libraries\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\libraries\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="..\libraries\implot\implot.cpp" />
+    <ClCompile Include="..\libraries\implot\implot_items.cpp" />
     <ClCompile Include="..\libraries\stringutils\sf-core.c" />
     <ClCompile Include="..\libraries\stringutils\sf-simple.c" />
     <ClCompile Include="..\src\dllmain.cpp" />
@@ -119,7 +123,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\libraries\stringutils;$(ProjectDir)..\libraries\hde;$(ProjectDir)..\libraries\imgui;$(ProjectDir)..\libraries\htmodloader\include;$(ProjectDir)..\libraries\ffmpeg\include;$(ProjectDir)..\libraries\rapidjson\include;$(ProjectDir)..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\libraries\stringutils;$(ProjectDir)..\libraries\hde;$(ProjectDir)..\libraries\implot;$(ProjectDir)..\libraries\imgui;$(ProjectDir)..\libraries\htmodloader\include;$(ProjectDir)..\libraries\ffmpeg\include;$(ProjectDir)..\libraries\rapidjson\include;$(ProjectDir)..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>

@@ -43,6 +43,9 @@
     <Filter Include="src\modui">
       <UniqueIdentifier>{2f8d9b0a-7583-47cf-9bb4-54964ada15fb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="libraries\implot">
+      <UniqueIdentifier>{ebeecfc3-991c-49c1-b8bf-e73079834042}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\src\utils\types.hpp">
@@ -165,6 +168,12 @@
     <ClInclude Include="..\src\modui\uiHelpers.hpp">
       <Filter>src\modui</Filter>
     </ClInclude>
+    <ClInclude Include="..\libraries\implot\implot.h">
+      <Filter>libraries\implot</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libraries\implot\implot_internal.h">
+      <Filter>libraries\implot</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\utils\assert.cpp">
@@ -252,6 +261,12 @@
     </ClCompile>
     <ClCompile Include="..\src\modui\modui.cpp">
       <Filter>src\modui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libraries\implot\implot.cpp">
+      <Filter>libraries\implot</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libraries\implot\implot_items.cpp">
+      <Filter>libraries\implot</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
