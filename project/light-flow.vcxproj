@@ -15,16 +15,20 @@
     <ClInclude Include="..\libraries\imgui\imstb_rectpack.h" />
     <ClInclude Include="..\libraries\imgui\imstb_textedit.h" />
     <ClInclude Include="..\libraries\imgui\imstb_truetype.h" />
+    <ClInclude Include="..\libraries\stringutils\sf-private.h" />
+    <ClInclude Include="..\libraries\stringutils\sf.h" />
     <ClInclude Include="..\src\metabinary\binaryDescPatternMatch.hpp" />
     <ClInclude Include="..\src\metabinary\binaryDescriptor.hpp" />
     <ClInclude Include="..\src\metabinary\metabinary.hpp" />
+    <ClInclude Include="..\src\modui\i18n.hpp" />
+    <ClInclude Include="..\src\modui\modui.hpp" />
+    <ClInclude Include="..\src\modui\uiHelpers.hpp" />
     <ClInclude Include="..\src\record\audio\audioCapturer.hpp" />
     <ClInclude Include="..\src\record\audio\audioVolume.hpp" />
     <ClInclude Include="..\src\record\hook.hpp" />
     <ClInclude Include="..\src\record\lightflow.hpp" />
     <ClInclude Include="..\src\record\media\mediaEncoder.hpp" />
     <ClInclude Include="..\src\record\modSettings.hpp" />
-    <ClInclude Include="..\src\record\modui.hpp" />
     <ClInclude Include="..\src\record\video\frameGrabber.hpp" />
     <ClInclude Include="..\src\record\video\sourcePixelFormat.hpp" />
     <ClInclude Include="..\src\skylink\skyCompositor.hpp" />
@@ -50,18 +54,21 @@
     <ClCompile Include="..\libraries\imgui\imgui_draw.cpp" />
     <ClCompile Include="..\libraries\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\libraries\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="..\libraries\stringutils\sf-core.c" />
+    <ClCompile Include="..\libraries\stringutils\sf-simple.c" />
     <ClCompile Include="..\src\dllmain.cpp" />
     <ClCompile Include="..\src\metabinary\binaryDescPatternMatch.cpp" />
     <ClCompile Include="..\src\metabinary\binaryDescriptor.cpp" />
     <ClCompile Include="..\src\metabinary\metabinary.cpp" />
     <ClCompile Include="..\src\mod.cpp" />
+    <ClCompile Include="..\src\modui\i18n.cpp" />
+    <ClCompile Include="..\src\modui\modui.cpp" />
     <ClCompile Include="..\src\record\audio\audioCapturer.cpp" />
     <ClCompile Include="..\src\record\audio\audioVolume.cpp" />
     <ClCompile Include="..\src\record\hook.cpp" />
     <ClCompile Include="..\src\record\lightflow.cpp" />
     <ClCompile Include="..\src\record\media\mediaEncoder.cpp" />
     <ClCompile Include="..\src\record\modSettings.cpp" />
-    <ClCompile Include="..\src\record\modui.cpp" />
     <ClCompile Include="..\src\record\video\frameGrabber.cpp" />
     <ClCompile Include="..\src\skylink\link\skyRenderer.cpp" />
     <ClCompile Include="..\src\utils\archUtils.cpp" />
@@ -70,7 +77,7 @@
     <ClCompile Include="..\src\utils\loaderUtils.cpp" />
     <ClCompile Include="..\src\utils\logger.cpp" />
     <ClCompile Include="..\src\utils\pathUtils.cpp" />
-    <ClCompile Include="..\src\utils\utf8Utils.cpp" />
+    <ClCompile Include="..\src\utils\stringUtils.cpp" />
     <ClCompile Include="..\src\utils\winapicall.cpp" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
@@ -112,7 +119,7 @@
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <LanguageStandard_C>stdc11</LanguageStandard_C>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\libraries\hde;$(ProjectDir)..\libraries\imgui;$(ProjectDir)..\libraries\htmodloader\include;$(ProjectDir)..\libraries\ffmpeg\include;$(ProjectDir)..\libraries\rapidjson\include;$(ProjectDir)..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\libraries\stringutils;$(ProjectDir)..\libraries\hde;$(ProjectDir)..\libraries\imgui;$(ProjectDir)..\libraries\htmodloader\include;$(ProjectDir)..\libraries\ffmpeg\include;$(ProjectDir)..\libraries\rapidjson\include;$(ProjectDir)..\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
@@ -134,11 +141,13 @@
       <LightFlowRuntime Include="$(ProjectDir)..\libraries\ffmpeg\bin\swscale-8.dll" />
       <LightFlowRuntime Include="$(ProjectDir)..\libraries\ffmpeg\bin\avcodec-61.dll" />
       <LightFlowRuntime Include="$(ProjectDir)..\libraries\ffmpeg\bin\avformat-61.dll" />
+      <LightFlowRuntime Include="$(ProjectDir)..\manifest.json" />
+    </ItemGroup>
+    <ItemGroup>
+      <LightFlowResources Include="$(ProjectDir)..\Data\**\*" />
     </ItemGroup>
     <Copy SourceFiles="@(LightFlowRuntime)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
-    <MakeDir Directories="$(OutDir)Data\Manifests" />
-    <Copy SourceFiles="$(ProjectDir)..\Data\Manifests\BinaryDescriptor.json" DestinationFolder="$(OutDir)Data\Manifests" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)..\manifest.json" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(LightFlowResources)" DestinationFolder="$(OutputPath)Data\%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

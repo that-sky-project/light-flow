@@ -11,15 +11,16 @@
 #include "utils/logger.hpp"
 #include "utils/pathUtils.hpp"
 #include "utils/fsUtils.hpp"
-#include "utils/utf8Utils.hpp"
+#include "utils/stringUtils.hpp"
 #include "utils/winapicall.hpp"
 #include "skylink/skyRenderer.hpp"
 #include "skylink/skySystemIO.hpp"
 #include "skylink/skyTexture.hpp"
-#include "record/modui.hpp"
+#include "modui/modui.hpp"
 #include "record/hook.hpp"
 #include "record/media/mediaEncoder.hpp"
 #include "record/lightflow.hpp"
+#include "modui/i18n.hpp"
 
 static LightFlowMod *g_lightFlow = nullptr;
 
@@ -95,10 +96,12 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
 
   MediaEncoder::GlobalInitialize();
   m_settings.Load();
+  m_queueLimit = std::max(1, m_settings.queueSize);
+
+  I18N::SetLocale(m_settings.language.c_str());
 
   m_lightFlowUi = new LightFlowUi();
-  m_lightFlowUi->Initialize();
-  SyncSettingsToUi();
+  m_lightFlowUi->Initialize(this);
 
   m_hotkeyMenu = HTHotkeyRegisterEx(
     module, "Toggle Light Flow panel", HTKey_F8, HTHotkeyFlags_NoBlock);
@@ -109,17 +112,17 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
   if (m_hotkeyMenu != HT_INVALID_HANDLE)
     HTHotkeyListen(m_hotkeyMenu, HotkeyToggleMenu);
   else
-    LOGW("Cannot register the F8 hotkey");
+    LOGW("Cannot register ToggleMenu hotkey");
 
   if (m_hotkeyCapture != HT_INVALID_HANDLE)
     HTHotkeyListen(m_hotkeyCapture, HotkeyToggleCapture);
   else
-    LOGW("Cannot register the F9 hotkey");
+    LOGW("Cannot register ToggleCapture hotkey");
 
   LOG("LightFlowMod initialized (%s edition).", GetGameProfileName(profile));
-  LOG("Mod folder: %s", Utf8Utils::ToUtf8(m_modFolder).c_str());
+  LOG("Mod folder: %s", wcstoutf8(m_modFolder).c_str());
 
-  SetStatus("Ready. F8 opens the panel, F9 starts/stops recording.");
+  SetStatus("Ready.");
   return true;
 }
 
@@ -147,15 +150,9 @@ void LightFlowMod::Shutdown() {
 }
 
 void LightFlowMod::MarkSettingsDirty() {
+  LOGI("Settings dirty.");
   m_settingsDirty = true;
   m_settingsDirtyTime = std::chrono::steady_clock::now();
-}
-
-void LightFlowMod::SyncSettingsToUi() {
-  m_showOverlay = m_settings.showOverlay;
-  m_swapRedBlue = m_settings.swapRedBlue;
-  m_targetFps = m_settings.targetFps;
-  m_queueLimit = std::max(1, m_settings.queueSize);
 }
 
 void LightFlowMod::ToggleMenu() {
@@ -206,6 +203,14 @@ void LightFlowMod::Update() {
   }
 }
 
+void LightFlowMod::BuildScene() {
+  if (!m_initialized)
+    return;
+
+  if (m_lightFlowUi)
+    m_lightFlowUi->BuildScene(this);
+}
+
 void LightFlowMod::ToggleCapture() {
   if (m_coreDisabled)
     return;
@@ -238,9 +243,6 @@ void LightFlowMod::StartCapture() {
   m_activeBitrate = std::max(100, m_settings.bitrateKbps);
   m_activeAudioBitrate = std::max(16, m_settings.audioBitrateKbps);
   m_activeFps = m_settings.targetFps > 0 ? m_settings.targetFps : 30;
-  m_showOverlay = m_settings.showOverlay;
-  m_swapRedBlue = m_settings.swapRedBlue;
-  m_targetFps = m_settings.targetFps;
   m_queueLimit = std::max(1, m_settings.queueSize);
 
   // The audio thread is independent from the frame workers; stop it first so
@@ -850,7 +852,7 @@ void LightFlowMod::OnCompositorRender(
   movieMode = outputMode == 2;
 
   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-  i32 targetFps = m_targetFps;
+  i32 targetFps = m_settings.targetFps;
 
   if (targetFps > 0) {
     std::chrono::microseconds interval(1000000 / targetFps);
@@ -865,7 +867,7 @@ void LightFlowMod::OnCompositorRender(
   // Hand the readback to the grab worker. FrameGrabber touches the renderer
   // and the GPU, which can take milliseconds; doing it here would stall the
   // render thread.
-  RequestGrab(m_frameIndex, ptsMs, m_swapRedBlue);
+  RequestGrab(m_frameIndex, ptsMs, m_settings.swapRedBlue);
 }
 
 bool LightFlowMod::ShouldForceMovie() const {
@@ -913,7 +915,7 @@ std::string LightFlowMod::ResolveOutputPath(std::string &error) {
     if (configured.find("://") != std::string::npos)
       return configured;
 
-    std::wstring path = Utf8Utils::ToWide(configured);
+    std::wstring path = utf8towcs(configured);
     if (path.empty()) {
       error = "output path is not valid UTF-8";
       return std::string();
@@ -924,21 +926,21 @@ std::string LightFlowMod::ResolveOutputPath(std::string &error) {
 
     std::wstring parent = PathUtils::ParentPath(path);
     if (!parent.empty() && !FsUtils::EnsureDirectory(parent)) {
-      error = "cannot create output directory: " + Utf8Utils::ToUtf8(parent);
+      error = "cannot create output directory: " + wcstoutf8(parent);
       return std::string();
     }
 
-    return Utf8Utils::ToUtf8(path);
+    return wcstoutf8(path);
   }
 
   if (!FsUtils::EnsureDirectory(m_capturesFolder)) {
     error = "cannot create captures directory: " +
-            Utf8Utils::ToUtf8(m_capturesFolder);
+            wcstoutf8(m_capturesFolder);
     return std::string();
   }
 
   std::wstring path = PathUtils::Join({m_capturesFolder, TimestampName()});
-  return Utf8Utils::ToUtf8(path);
+  return wcstoutf8(path);
 }
 
 void LightFlowMod::SetStatus(const char *format, ...) {

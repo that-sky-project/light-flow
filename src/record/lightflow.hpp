@@ -16,23 +16,23 @@
 #include "utils/types.hpp"
 #include "skylink/skyCompositor.hpp"
 #include "record/modSettings.hpp"
-#include "record/modui.hpp"
+#include "modui/modui.hpp"
 #include "record/audio/audioCapturer.hpp"
 #include "record/video/frameGrabber.hpp"
 
 // The two Sky releases supported by this mod. The value comes from
 // HTGetGameStatus().edition (see mod.cpp).
-enum class GameProfile : u08 {
-  kNetEase = 0,
-  kTgc = 1,
+enum GameProfile: u08 {
+  kGameProfile_NetEase = 0,
+  kGameProfile_Tgc = 1,
 };
 
 inline cstring GetGameProfileName(GameProfile profile) {
-  return profile == GameProfile::kNetEase ? "netease" : "tgc";
+  return profile == kGameProfile_NetEase ? "netease" : "tgc";
 }
 
 inline const CompositorLayout &GetCompositorLayout(GameProfile profile) {
-  return profile == GameProfile::kNetEase
+  return profile == kGameProfile_NetEase
     ? kCompositorLayoutNetease
     : kCompositorLayoutTgc;
 }
@@ -69,6 +69,7 @@ public:
   void OnRenderTargetsFound(const RenderOutline *barn, const RenderTarget *targets);
 
   // Called from HTModRenderGui().
+  void Update();
   void BuildScene();
 
   // Hotkey handlers.
@@ -114,7 +115,6 @@ private:
     bool swapRedBlue = false;
   };
 
-  void Update();
   void StartCapture();
   void StopCapture(bool join);
   void ToggleCapture();
@@ -139,11 +139,9 @@ private:
   // change; Update() flushes them once the user stops editing.
   void MarkSettingsDirty();
 
-  void SyncSettingsToUi();
-
   bool m_initialized = false;
   HMODULE m_module = nullptr;
-  GameProfile m_profile = GameProfile::kTgc;
+  GameProfile m_profile = kGameProfile_Tgc;
   const CompositorLayout *m_compositorLayout = &kCompositorLayoutTgc;
 
   std::wstring m_modFolder;
@@ -155,9 +153,6 @@ private:
 
   FrameGrabber m_grabber;
   bool m_capturing = false;
-  bool m_showOverlay = true;
-  bool m_swapRedBlue = false;
-  i32 m_targetFps = 30;
   std::atomic<i32> m_queueLimit{4};
   bool m_screenshotPendingThisFrame = false;
   u32 m_frameIndex = 0;
@@ -223,8 +218,6 @@ private:
   mutable std::mutex m_statusMutex;
   std::string m_status = "Idle.";
 };
-
-extern LightFlowMod *g_lightFlow;
 
 LightFlowMod *GetLightFlowMod();
 

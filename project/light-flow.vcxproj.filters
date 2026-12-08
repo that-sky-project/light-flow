@@ -13,9 +13,6 @@
     <Filter Include="src\record">
       <UniqueIdentifier>{6b8e952d-032d-4a8a-a601-322b9c92f7af}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\gui">
-      <UniqueIdentifier>{2f8d9b0a-7583-47cf-9bb4-54964ada15fb}</UniqueIdentifier>
-    </Filter>
     <Filter Include="src\metabinary">
       <UniqueIdentifier>{0ef626ab-3b1a-46eb-9a1d-105ebd7323dd}</UniqueIdentifier>
     </Filter>
@@ -39,6 +36,12 @@
     </Filter>
     <Filter Include="src\record\media">
       <UniqueIdentifier>{c3f0e2a6-3b6e-4f0a-9a43-6a2f0d9b5c11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="libraries\stringutils">
+      <UniqueIdentifier>{1b35423c-cce8-40cd-bde0-768e570cbd4c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\modui">
+      <UniqueIdentifier>{2f8d9b0a-7583-47cf-9bb4-54964ada15fb}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -126,9 +129,6 @@
     <ClInclude Include="..\src\record\modSettings.hpp">
       <Filter>src\record</Filter>
     </ClInclude>
-    <ClInclude Include="..\src\record\modui.hpp">
-      <Filter>src\record</Filter>
-    </ClInclude>
     <ClInclude Include="..\src\record\lightflow.hpp">
       <Filter>src\record</Filter>
     </ClInclude>
@@ -149,6 +149,21 @@
     </ClInclude>
     <ClInclude Include="..\src\record\media\mediaEncoder.hpp">
       <Filter>src\record\media</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libraries\stringutils\sf.h">
+      <Filter>libraries\stringutils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libraries\stringutils\sf-private.h">
+      <Filter>libraries\stringutils</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\modui\i18n.hpp">
+      <Filter>src\modui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\modui\modui.hpp">
+      <Filter>src\modui</Filter>
+    </ClInclude>
+    <ClInclude Include="..\src\modui\uiHelpers.hpp">
+      <Filter>src\modui</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -184,16 +199,10 @@
     <ClCompile Include="..\src\utils\pathUtils.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\utils\utf8Utils.cpp">
-      <Filter>src\utils</Filter>
-    </ClCompile>
     <ClCompile Include="..\src\utils\winapicall.cpp">
       <Filter>src\utils</Filter>
     </ClCompile>
     <ClCompile Include="..\src\record\modSettings.cpp">
-      <Filter>src\record</Filter>
-    </ClCompile>
-    <ClCompile Include="..\src\record\modui.cpp">
       <Filter>src\record</Filter>
     </ClCompile>
     <ClCompile Include="..\src\metabinary\metabinary.cpp">
@@ -228,6 +237,21 @@
     </ClCompile>
     <ClCompile Include="..\src\record\media\mediaEncoder.cpp">
       <Filter>src\record\media</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libraries\stringutils\sf-core.c">
+      <Filter>libraries\stringutils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libraries\stringutils\sf-simple.c">
+      <Filter>libraries\stringutils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\utils\stringUtils.cpp">
+      <Filter>src\utils</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\modui\i18n.cpp">
+      <Filter>src\modui</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\modui\modui.cpp">
+      <Filter>src\modui</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>
