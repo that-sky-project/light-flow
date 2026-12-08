@@ -10,41 +10,7 @@
 #include "utils/fsUtils.hpp"
 #include "utils/stringUtils.hpp"
 #include "modui/i18n.hpp"
-
-// ---------------------------------------------------------------------------
-// [SECTION] ImGui Helper
-// ---------------------------------------------------------------------------
-
-namespace ImGui {
-
-bool BeginLightFlowSettingSection(
-  cstring label
-) {
-  bool s = ImGui::BeginTable(label, 2);
-  if (!s) return false;
-  f32 width = std::max(ImGui::GetWindowSize().x * 0.25f, 160.0f);
-  ImGui::TableSetupColumn("Label", ImGuiTableColumnFlags_WidthFixed, width);
-  ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-  return true;
-}
-
-void EndLightFlowSettingSection() {
-  ImGui::EndTable();
-}
-
-//void NextLightFlowSettingItem(cstring label) { }
-
-#define LightFlowSettingItem(_Widget, _Label, ...) (\
-  ImGui::TableNextRow(),\
-  ImGui::TableNextColumn(),\
-  ImGui::AlignTextToFramePadding(),\
-  ImGui::TextUnformatted(T(_Label)),\
-  ImGui::TableNextColumn(),\
-  ImGui::SetNextItemWidth(-FLT_MIN),\
-  _Widget("##" _Label, ## __VA_ARGS__)\
-)
-
-}
+#include "modui/uiHelpers.hpp"
 
 // ---------------------------------------------------------------------------
 // [SECTION] LightFlowUi
@@ -72,7 +38,7 @@ void LightFlowUi::BuildScene(
 }
 
 void LightFlowUi::m_DrawOverlay(LightFlowMod *mod) {
-  if (!mod->m_capturing || !mod->m_showOverlay)
+  if (!mod->m_capturing || !mod->m_settings.showOverlay)
     return;
 
   u64 captured = mod->m_capturedFrames.load();
@@ -146,60 +112,60 @@ void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
     mod->MarkSettingsDirty();
   }
   ImGui::SameLine();
-  if (ImGui::Button("Browse..."))
+  if (ImGui::Button(T_ID("mod_record_browse_file")))
     m_BrowseOutput(mod);
   ImGui::SameLine();
-  if (ImGui::Button("Folder"))
+  if (ImGui::Button(T_ID("mod_record_open_folder")))
     m_OpenCapturesFolder(mod);
 
-  ImGui::TextDisabled(
-    "Empty = <mod folder>\\captures\\light-flow-<time>.mp4. "
-    "rtmp://, srt://, udp:// URLs are written directly.");
+  // ImGui::TextDisabled(
+  //   "Empty = <mod folder>\\captures\\light-flow-<time>.mp4. "
+  //   "rtmp://, srt://, udp:// URLs are written directly.");
 
   ImGui::Spacing();
 
-  if (mod->m_capturing) {
-    i64 seconds = std::chrono::duration_cast<std::chrono::seconds>(
-      std::chrono::steady_clock::now() - mod->m_startTime).count();
+  // if (mod->m_capturing) {
+  //   i64 seconds = std::chrono::duration_cast<std::chrono::seconds>(
+  //     std::chrono::steady_clock::now() - mod->m_startTime).count();
 
-    int queued = 0;
-    {
-      std::lock_guard<std::mutex> lock(mod->m_queueMutex);
-      queued = static_cast<int>(mod->m_queue.size());
-    }
+  //   int queued = 0;
+  //   {
+  //     std::lock_guard<std::mutex> lock(mod->m_queueMutex);
+  //     queued = static_cast<int>(mod->m_queue.size());
+  //   }
 
-    ImGui::Text(
-      "State: recording%s",
-      mod->m_failed.load() ? " (error)" : "");
-    ImGui::Text(
-      "Resolution: %dx%d",
-      mod->m_encoderWidth.load(),
-      mod->m_encoderHeight.load());
-    ImGui::Text(
-      "Captured: %llu   Encoded: %llu   Dropped: %llu",
-      static_cast<unsigned long long>(mod->m_capturedFrames.load()),
-      static_cast<unsigned long long>(mod->m_encodedFrames.load()),
-      static_cast<unsigned long long>(mod->m_droppedFrames.load()));
-    ImGui::Text("Queue: %d / %d", queued, mod->m_queueLimit.load());
-    ImGui::Text(
-      "Audio: %s   Dropped blocks: %llu",
-      mod->m_audioEnabled.load() ? "on" : "off",
-      static_cast<unsigned long long>(mod->m_audioDroppedBlocks.load()));
-    ImGui::Text(
-      "Elapsed: %02lld:%02lld",
-      static_cast<long long>(seconds / 60),
-      static_cast<long long>(seconds % 60));
-  } else {
-    ImGui::TextUnformatted("State: idle");
-  }
+  //   ImGui::Text(
+  //     "State: recording%s",
+  //     mod->m_failed.load() ? " (error)" : "");
+  //   ImGui::Text(
+  //     "Resolution: %dx%d",
+  //     mod->m_encoderWidth.load(),
+  //     mod->m_encoderHeight.load());
+  //   ImGui::Text(
+  //     "Captured: %llu   Encoded: %llu   Dropped: %llu",
+  //     static_cast<u64>(mod->m_capturedFrames.load()),
+  //     static_cast<u64>(mod->m_encodedFrames.load()),
+  //     static_cast<u64>(mod->m_droppedFrames.load()));
+  //   ImGui::Text("Queue: %d / %d", queued, mod->m_queueLimit.load());
+  //   ImGui::Text(
+  //     "Audio: %s   Dropped blocks: %llu",
+  //     mod->m_audioEnabled.load() ? "on" : "off",
+  //     static_cast<u64>(mod->m_audioDroppedBlocks.load()));
+  //   ImGui::Text(
+  //     "Elapsed: %02lld:%02lld",
+  //     static_cast<i64>(seconds / 60),
+  //     static_cast<i64>(seconds % 60));
+  // } else {
+  //   ImGui::TextUnformatted("State: idle");
+  // }
 
-  std::string status = mod->GetStatus();
-  ImGui::TextWrapped("%s", status.c_str());
+  // std::string status = mod->GetStatus();
+  // ImGui::TextWrapped("%s", status.c_str());
 
   bool coreDisabled = mod->IsCoreDisabled();
   ImGui::BeginDisabled(coreDisabled);
   if (ImGui::Button(
-    mod->m_capturing ? "Stop recording" : "Start recording",
+    mod->m_capturing ? T_ID("mod_record_stop") : T_ID("mod_record_start"),
     ImVec2(220.0f, 0.0f)
   ))
     mod->ToggleCapture();
@@ -208,20 +174,10 @@ void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
 }
 
 void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
-  ImGui::SeparatorText(T("mod_settings_video"));
+  TgcString codec = mod->m_settings.codec;
+  TgcString language = mod->m_settings.language;
 
-  TgcString codec;
-  TgcString language;
-  i32 bitrate = 12000;
-  i32 fps = 30;
-  i32 queueSize = 4;
-  {
-    language = mod->m_settings.language;
-    codec = mod->m_settings.codec;
-    bitrate = mod->m_settings.bitrateKbps;
-    fps = mod->m_settings.targetFps;
-    queueSize = mod->m_settings.queueSize;
-  }
+  Settings local = mod->m_settings;
 
   i32 codecIndex = 0;
   for (int i = 0; i < IM_ARRAYSIZE(kCodecs); ++i) {
@@ -239,84 +195,43 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
     }
   }
 
-  if (ImGui::BeginLightFlowSettingSection("##VideoSettings")) {
-    if (LightFlowSettingItem(ImGui::Combo, "mod_settings_video_codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
-      mod->m_settings.codec = kCodecs[codecIndex];
-      mod->MarkSettingsDirty();
+  ImGui::SeparatorText(T("mod_settings_video"));
+
+  if (Ui::BeginSettingSection("##VideoSettings")) {
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIndex, kCodecs, IM_ARRAYSIZE(kCodecs))) {
+      local.codec = kCodecs[codecIndex];
     }
 
-    if (LightFlowSettingItem(ImGui::InputInt, "mod_settings_video_bitrate", &bitrate)) {
-      bitrate = std::max(100, bitrate);
-      mod->m_settings.bitrateKbps = bitrate;
-      mod->MarkSettingsDirty();
-    }
+    Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_bitrate", &local.bitrateKbps);
+    Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_fps", &local.targetFps);
+    Ui::NextSettingItemTooltip<ImGui::SliderInt>("mod_settings_video_queue", "mod_settings_tooltip_video_queue", &local.queueSize, 1, 16);
+    Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_video_swaprb", "mod_settings_tooltip_video_swaprb", &local.swapRedBlue);
 
-    if (LightFlowSettingItem(ImGui::InputInt, "mod_settings_video_fps", &fps)) {
-      fps = std::min(240, std::max(0, fps));
-      mod->m_targetFps = fps;
-      mod->m_settings.targetFps = fps;
-      mod->MarkSettingsDirty();
-    }
-
-    if (LightFlowSettingItem(ImGui::SliderInt, "mod_settings_video_queue", &queueSize, 1, 16)) {
-      queueSize = std::min(16, std::max(1, queueSize));
-      mod->m_queueLimit = queueSize;
-      mod->m_settings.queueSize = queueSize;
-      mod->MarkSettingsDirty();
-    }
-
-    bool swapRedBlue = mod->m_swapRedBlue;
-    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_video_swaprb", &swapRedBlue)) {
-      mod->m_swapRedBlue = swapRedBlue;
-      mod->m_settings.swapRedBlue = swapRedBlue;
-      mod->MarkSettingsDirty();
-    }
-
-    ImGui::EndLightFlowSettingSection();
+    Ui::EndSettingSection();
   }
 
   ImGui::SeparatorText(T("mod_settings_audio"));
 
-  if (ImGui::BeginLightFlowSettingSection("##AudioSettings")) {
-    bool audioEnabled = mod->m_settings.audioEnabled;
-    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_audio_enable", &audioEnabled)) {
-      mod->m_settings.audioEnabled = audioEnabled;
-      mod->MarkSettingsDirty();
-    }
+  if (Ui::BeginSettingSection("##AudioSettings")) {
+    Ui::NextSettingItem<ImGui::Checkbox>("mod_settings_audio_enable", &local.audioEnabled);
+    Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_audio_normalize", "mod_settings_tooltip_audio_normalize", &local.normalizeAudio);
+    Ui::NextSettingItem<ImGui::InputInt>("mod_settings_audio_bitrate", &local.audioBitrateKbps);
 
-    bool normalizeAudio = mod->m_settings.normalizeAudio;
-    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_audio_normalize", &normalizeAudio)) {
-      mod->m_settings.normalizeAudio = normalizeAudio;
-      mod->MarkSettingsDirty();
-    }
-
-    i32 audioBitrate = mod->m_settings.audioBitrateKbps;
-    if (LightFlowSettingItem(ImGui::InputInt, "mod_settings_audio_bitrate", &audioBitrate)) {
-      audioBitrate = std::min(512, std::max(16, audioBitrate));
-      mod->m_settings.audioBitrateKbps = audioBitrate;
-      mod->MarkSettingsDirty();
-    }
-
-    ImGui::EndLightFlowSettingSection();
+    Ui::EndSettingSection();
   }
 
   ImGui::SeparatorText(T("mod_settings_overlay"));
 
-  if (ImGui::BeginLightFlowSettingSection("##OverlaySettings")) {
-    if (LightFlowSettingItem(ImGui::Combo, "mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages))) {
+  if (Ui::BeginSettingSection("##OverlaySettings")) {
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages))) {
       mod->m_settings.language = kLanguageKeys[languageIdx];
       I18N::SetLocale(kLanguageKeys[languageIdx]);
       mod->MarkSettingsDirty();
     }
 
-    bool showOverlay = mod->m_showOverlay;
-    if (LightFlowSettingItem(ImGui::Checkbox, "mod_settings_overlay_enable", &showOverlay)) {
-      mod->m_showOverlay = showOverlay;
-      mod->m_settings.showOverlay = showOverlay;
-      mod->MarkSettingsDirty();
-    }
+    Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_overlay_enable", "mod_settings_tooltip_overlay_enable", &local.showOverlay);
 
-    ImGui::EndLightFlowSettingSection();
+    Ui::EndSettingSection();
   }
 
   // ImGui::TextDisabled(

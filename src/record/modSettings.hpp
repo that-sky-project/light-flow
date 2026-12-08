@@ -8,6 +8,12 @@
 // ----------------------------------------------------------------------------
 
 struct Settings {
+  void Load();
+  void Validate();
+  void Save() const;
+
+  bool operator==(const Settings &rhs) const;
+
   TgcString language = "en_US";
   // Empty means "auto": <mod folder>\captures\light-flow-<timestamp>.mp4.
   // A value containing "://" is used as a network URL (rtmp://, srt://, ...).
@@ -27,9 +33,6 @@ struct Settings {
   // Compensate the Volume Mixer level applied by process loopback so the
   // recording keeps the game's original loudness.
   bool normalizeAudio = true;
-
-  void Load();
-  void Save() const;
 };
 
 #endif

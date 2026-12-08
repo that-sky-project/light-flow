@@ -2,6 +2,12 @@
 "mod_window_nav_recording" = "Recording";
 "mod_window_nav_settings" = "About & Settings";
 
+"mod_record_browse_file" = "Browse";
+"mod_record_open_folder" = "Open folder";
+
+"mod_record_start" = "Start recording";
+"mod_record_stop" = "Stop recording";
+
 "mod_abouts_name" = "Light Flow";
 "mod_abouts_description" = "High quality in-game recording mod for Sky:CotL.";
 "mod_abouts_github_repo" = "<Github Repo>";
@@ -12,11 +18,14 @@
 "mod_settings_video_bitrate" = "Video bitrate (kbps)";
 "mod_settings_video_fps" = "Target FPS";
 "mod_settings_video_queue" = "Encoder queue size";
+"mod_settings_tooltip_video_queue" = "Determines the number of frames buffered by the encoder in memory. Frames exceeding the buffer will be discarded.";
 "mod_settings_video_swaprb" = "Swap R&B";
+"mod_settings_tooltip_video_swaprb" = "In the steam version of the game, the output texture red and blue channels are reversed, so this option is needed to be turned on to correct it.";
 
 "mod_settings_audio" = "Audio";
 "mod_settings_audio_enable" = "Record audio";
 "mod_settings_audio_normalize" = "Normalize volume";
+"mod_settings_tooltip_audio_normalize" = "Compensates the Volume Mixer level to preserve the game's original loudness.";
 "mod_settings_audio_bitrate" = "Audio bitrate (kbps)";
 
 "mod_settings_overlay" = "Overlay";

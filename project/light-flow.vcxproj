@@ -22,6 +22,7 @@
     <ClInclude Include="..\src\metabinary\metabinary.hpp" />
     <ClInclude Include="..\src\modui\i18n.hpp" />
     <ClInclude Include="..\src\modui\modui.hpp" />
+    <ClInclude Include="..\src\modui\uiHelpers.hpp" />
     <ClInclude Include="..\src\record\audio\audioCapturer.hpp" />
     <ClInclude Include="..\src\record\audio\audioVolume.hpp" />
     <ClInclude Include="..\src\record\hook.hpp" />

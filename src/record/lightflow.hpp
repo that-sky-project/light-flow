@@ -139,8 +139,6 @@ private:
   // change; Update() flushes them once the user stops editing.
   void MarkSettingsDirty();
 
-  void SyncSettingsToUi();
-
   bool m_initialized = false;
   HMODULE m_module = nullptr;
   GameProfile m_profile = kGameProfile_Tgc;
@@ -155,9 +153,6 @@ private:
 
   FrameGrabber m_grabber;
   bool m_capturing = false;
-  bool m_showOverlay = true;
-  bool m_swapRedBlue = false;
-  i32 m_targetFps = 30;
   std::atomic<i32> m_queueLimit{4};
   bool m_screenshotPendingThisFrame = false;
   u32 m_frameIndex = 0;

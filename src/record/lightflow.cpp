@@ -96,12 +96,12 @@ bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
 
   MediaEncoder::GlobalInitialize();
   m_settings.Load();
+  m_queueLimit = std::max(1, m_settings.queueSize);
 
   I18N::SetLocale(m_settings.language.c_str());
 
   m_lightFlowUi = new LightFlowUi();
   m_lightFlowUi->Initialize(this);
-  SyncSettingsToUi();
 
   m_hotkeyMenu = HTHotkeyRegisterEx(
     module, "Toggle Light Flow panel", HTKey_F8, HTHotkeyFlags_NoBlock);
@@ -152,13 +152,6 @@ void LightFlowMod::Shutdown() {
 void LightFlowMod::MarkSettingsDirty() {
   m_settingsDirty = true;
   m_settingsDirtyTime = std::chrono::steady_clock::now();
-}
-
-void LightFlowMod::SyncSettingsToUi() {
-  m_showOverlay = m_settings.showOverlay;
-  m_swapRedBlue = m_settings.swapRedBlue;
-  m_targetFps = m_settings.targetFps;
-  m_queueLimit = std::max(1, m_settings.queueSize);
 }
 
 void LightFlowMod::ToggleMenu() {
@@ -250,9 +243,6 @@ void LightFlowMod::StartCapture() {
   m_activeBitrate = std::max(100, m_settings.bitrateKbps);
   m_activeAudioBitrate = std::max(16, m_settings.audioBitrateKbps);
   m_activeFps = m_settings.targetFps > 0 ? m_settings.targetFps : 30;
-  m_showOverlay = m_settings.showOverlay;
-  m_swapRedBlue = m_settings.swapRedBlue;
-  m_targetFps = m_settings.targetFps;
   m_queueLimit = std::max(1, m_settings.queueSize);
 
   // The audio thread is independent from the frame workers; stop it first so
@@ -862,7 +852,7 @@ void LightFlowMod::OnCompositorRender(
   movieMode = outputMode == 2;
 
   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-  i32 targetFps = m_targetFps;
+  i32 targetFps = m_settings.targetFps;
 
   if (targetFps > 0) {
     std::chrono::microseconds interval(1000000 / targetFps);
@@ -877,7 +867,7 @@ void LightFlowMod::OnCompositorRender(
   // Hand the readback to the grab worker. FrameGrabber touches the renderer
   // and the GPU, which can take milliseconds; doing it here would stall the
   // render thread.
-  RequestGrab(m_frameIndex, ptsMs, m_swapRedBlue);
+  RequestGrab(m_frameIndex, ptsMs, m_settings.swapRedBlue);
 }
 
 bool LightFlowMod::ShouldForceMovie() const {

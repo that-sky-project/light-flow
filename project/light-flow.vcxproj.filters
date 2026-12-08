@@ -162,6 +162,9 @@
     <ClInclude Include="..\src\modui\modui.hpp">
       <Filter>src\modui</Filter>
     </ClInclude>
+    <ClInclude Include="..\src\modui\uiHelpers.hpp">
+      <Filter>src\modui</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\utils\assert.cpp">
