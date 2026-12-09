@@ -51,6 +51,21 @@ inline const CompositorLayout &GetCompositorLayout(GameProfile profile) {
 // threads touch is atomic or guarded by m_queueMutex / m_grabMutex.
 class LightFlowMod {
 public:
+  static constexpr cstring kLanguageKeys[] = {
+    "en_US",
+    "zh_CN"
+  };
+
+  static constexpr cstring kCodecs[] = {
+    "libx264",
+    "h264_mf",
+    "libopenh264",
+    "mpeg4",
+    "h264_nvenc",
+    "hevc_nvenc"
+  };
+
+public:
   LightFlowMod() = default;
   ~LightFlowMod();
 
@@ -58,7 +73,7 @@ public:
   LightFlowMod(LightFlowMod &&) = delete;
   LightFlowMod &operator=(const LightFlowMod &) = delete;
 
-  bool Initialize(HMODULE module, GameProfile profile);
+  bool Initialize(HMODULE module, HWND wnd, GameProfile profile);
   void Shutdown();
 
   // Called by the Compositor::Render hook.
@@ -80,9 +95,9 @@ public:
   bool ShouldForceMovie() const;
 
   bool IsMenuOpen() const;
-  bool IsInitialized() const { return m_initialized; }
-  bool IsCapturing() const { return m_capturing; }
-  bool IsCoreDisabled() const { return m_coreDisabled; }
+  inline bool IsInitialized() const { return m_initialized; }
+  inline bool IsCapturing() const { return m_capturing; }
+  inline bool IsCoreDisabled() const { return m_coreDisabled; }
 
   GameProfile Profile() const { return m_profile; }
 
@@ -141,13 +156,14 @@ private:
 
   bool m_initialized = false;
   HMODULE m_module = nullptr;
+  HWND m_hWnd = nullptr;
   GameProfile m_profile = kGameProfile_Tgc;
   const CompositorLayout *m_compositorLayout = &kCompositorLayoutTgc;
 
   std::wstring m_modFolder;
   std::wstring m_capturesFolder;
 
-  Settings m_settings;
+  LightFlowSettings m_settings;
 
   LightFlowUi *m_lightFlowUi = nullptr;
 

@@ -11,23 +11,9 @@ class LightFlowMod;
 
 class LightFlowUi {
 public:
-  static constexpr const char *kCodecs[] = {
-    "libx264",
-    "h264_mf",
-    "libopenh264",
-    "mpeg4",
-    "h264_nvenc",
-    "hevc_nvenc"
-  };
-
-  static constexpr const char *kLanguages[] = {
+  static constexpr cstring kLanguages[] = {
     "English",
     "简体中文"
-  };
-
-  static constexpr const char *kLanguageKeys[] = {
-    "en_US",
-    "zh_CN"
   };
 
   LightFlowUi() = default;
@@ -42,6 +28,9 @@ public:
   inline void ToggleMenu() { m_menuOpen = !m_menuOpen; }
   inline bool IsMenuOpen() const { return m_menuOpen; }
 
+  void SetAvaliableEncoders();
+  void SetOutput(i32 outputMode, const TgcString &target);
+
 private:
   // Render simple overlay window.
   void m_DrawOverlay(LightFlowMod *mod);
@@ -55,8 +44,10 @@ private:
   void m_DrawAbouts(LightFlowMod *mod);
 
   // File system operations.
-  void m_BrowseOutput(LightFlowMod *mod);
+  TgcString m_BrowseOutput(LightFlowMod *mod);
   void m_OpenCapturesFolder(LightFlowMod *mod);
+
+  void m_SyncBuffer(const LightFlowSettings &src);
 
   char m_outputBuffer[1024] = {0};
   bool m_menuOpen = false;

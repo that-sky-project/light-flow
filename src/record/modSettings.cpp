@@ -7,16 +7,18 @@
 // [SECTION] Settings
 // ---------------------------------------------------------------------------
 
-void Settings::Validate() {
+void LightFlowSettings::Validate() {
   bitrateKbps = std::max(100, bitrateKbps);
   targetFps = std::min(240, std::max(0, targetFps));
   queueSize = std::min(16, std::max(1, queueSize));
   audioBitrateKbps = std::min(512, std::max(16, audioBitrateKbps));
 }
 
-void Settings::Load() {
+void LightFlowSettings::Load() {
   HTModLoader::LoadSetting("language", &language);
-  HTModLoader::LoadSetting("output", &output);
+  HTModLoader::LoadSetting("output_mode", &outputMode);
+  HTModLoader::LoadSetting("output_folder", &outputFolder);
+  HTModLoader::LoadSetting("output_stream", &outputStream);
   HTModLoader::LoadSetting("codec", &codec);
   HTModLoader::LoadSetting("bitrate_kbps", &bitrateKbps);
   HTModLoader::LoadSetting("target_fps", &targetFps);
@@ -31,9 +33,11 @@ void Settings::Load() {
   LOG("Settings loaded.");
 }
 
-void Settings::Save() const {
+void LightFlowSettings::Save() const {
   HTModLoader::SaveSetting("language", language);
-  HTModLoader::SaveSetting("output", output);
+  HTModLoader::SaveSetting("output_mode", outputMode);
+  HTModLoader::SaveSetting("output_folder", outputFolder);
+  HTModLoader::SaveSetting("output_stream", outputStream);
   HTModLoader::SaveSetting("codec", codec);
   HTModLoader::SaveSetting("bitrate_kbps", bitrateKbps);
   HTModLoader::SaveSetting("target_fps", targetFps);
@@ -47,9 +51,11 @@ void Settings::Save() const {
   LOG("Settings saved.");
 }
 
-bool Settings::operator==(const Settings &rhs) const {
+bool LightFlowSettings::operator==(const LightFlowSettings &rhs) const {
   return rhs.language == language
-    && rhs.output == output
+    && rhs.outputMode == outputMode
+    && rhs.outputFolder == outputFolder
+    && rhs.outputStream == outputStream
     && rhs.codec == codec
     && rhs.bitrateKbps == bitrateKbps
     && rhs.targetFps == targetFps

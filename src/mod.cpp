@@ -8,6 +8,7 @@ extern "C" {
 #include <htmodloader/htmodloader.h>
 #include <htmodloader/backends/html_impl_sky.h>
 #include <imgui.h>
+#include <implot.h>
 
 #include "utils/types.hpp"
 #include "utils/assert.hpp"
@@ -119,7 +120,7 @@ __declspec(dllexport) HTStatus HTMLAPI HTModOnInit(void *) {
   // 4. Bring up the recorder.
   auto *lightFlow = new LightFlowMod();
 
-  if (!lightFlow->Initialize(hModuleDll, profile)) {
+  if (!lightFlow->Initialize(hModuleDll, status.window, profile)) {
     LOGE("LightFlowMod initialization failed.");
     lightFlow->Shutdown();
     return HT_FAIL;
@@ -154,6 +155,8 @@ __declspec(dllexport) void HTMLAPI HTModRenderGui(float timeElapsed, void *) {
       (ImGuiMemAllocFunc)ctxex.ctx.pImAllocatorAllocFunc,
       (ImGuiMemFreeFunc)ctxex.ctx.pImAllocatorFreeFunc,
       ctxex.ctx.pImAllocatorUserData);
+
+    ImPlot::CreateContext();
   }
 
   mod->Update();

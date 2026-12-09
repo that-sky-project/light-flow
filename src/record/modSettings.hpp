@@ -7,32 +7,34 @@
 // [SECTION] Settings
 // ----------------------------------------------------------------------------
 
-struct Settings {
+enum OutputMode: i32 {
+  kOutputMode_File = 0,
+  kOutputMode_Stream
+};
+
+struct LightFlowSettings {
   void Load();
   void Validate();
   void Save() const;
 
-  bool operator==(const Settings &rhs) const;
+  bool operator==(const LightFlowSettings &rhs) const;
 
-  TgcString language = "en_US";
-  // Empty means "auto": <mod folder>\captures\light-flow-<timestamp>.mp4.
-  // A value containing "://" is used as a network URL (rtmp://, srt://, ...).
-  TgcString output;
+  i32 outputMode = kOutputMode_File;
+  TgcString outputFolder = "";
+  TgcString outputStream = "";
+
   TgcString codec = "libx264";
   i32 bitrateKbps = 12000;
   i32 targetFps = 30;
   i32 queueSize = 4;
-  bool showOverlay = true;
-  // Exchange the red and blue channels of every captured frame before it is
-  // handed to the encoder.
   bool swapRedBlue = false;
-  // Record the audio rendered by this game process (WASAPI process loopback)
-  // into an AAC stream next to the video.
+
   bool audioEnabled = true;
   i32 audioBitrateKbps = 128;
-  // Compensate the Volume Mixer level applied by process loopback so the
-  // recording keeps the game's original loudness.
   bool normalizeAudio = true;
+
+  TgcString language = "en_US";
+  bool showOverlay = true;
 };
 
 #endif

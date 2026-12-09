@@ -11,6 +11,9 @@ bool WriteFileUtf8(const TgcWString &path, const TgcString &data);
 
 bool EnsureDirectory(const TgcWString &path);
 
+bool FileExists(const std::wstring &path);
+bool FolderExists(const std::wstring &path);
+
 }
 
 #endif

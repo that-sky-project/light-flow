@@ -2,9 +2,6 @@
 "mod_window_nav_recording" = "Recording";
 "mod_window_nav_settings" = "About & Settings";
 
-"mod_record_browse_file" = "Browse";
-"mod_record_open_folder" = "Open folder";
-
 "mod_record_start" = "Start recording";
 "mod_record_stop" = "Stop recording";
 
@@ -12,6 +9,14 @@
 "mod_abouts_description" = "High quality in-game recording mod for Sky:CotL.";
 "mod_abouts_github_repo" = "<Github Repo>";
 "mod_abouts_bug_report" = "<Bug Report>";
+
+"mod_settings_output" = "Output";
+"mod_settings_output_mode" = "Output mode";
+"mod_settings_output_mode_file" = "File";
+"mod_settings_output_mode_stream" = "Stream";
+"mod_settings_output_folder" = "Folder or stream";
+"mod_settings_output_browse" = "Browse";
+"mod_settings_output_open" = "Open folder";
 
 "mod_settings_video" = "Video";
 "mod_settings_video_codec" = "Codec";

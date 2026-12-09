@@ -2,9 +2,6 @@
 "mod_window_nav_recording" = "录制";
 "mod_window_nav_settings" = "关于 & 设置";
 
-"mod_record_browse_file" = "浏览";
-"mod_record_open_folder" = "打开文件夹";
-
 "mod_record_start" = "开始录制";
 "mod_record_stop" = "停止录制";
 
@@ -12,6 +9,14 @@
 "mod_abouts_description" = "《光·遇》高质量内录MOD";
 "mod_abouts_github_repo" = "<Github仓库>";
 "mod_abouts_bug_report" = "<反馈>";
+
+"mod_settings_output" = "输出设置";
+"mod_settings_output_mode" = "输出模式";
+"mod_settings_output_mode_file" = "文件";
+"mod_settings_output_mode_stream" = "推流";
+"mod_settings_output_folder" = "文件夹或推流";
+"mod_settings_output_browse" = "浏览";
+"mod_settings_output_open" = "打开文件夹";
 
 "mod_settings_video" = "视频设置";
 "mod_settings_video_codec" = "编码器";

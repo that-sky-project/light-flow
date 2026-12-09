@@ -2,9 +2,10 @@
 #include <cstdio>
 
 #include <Windows.h>
-#include <commdlg.h>
+#include <shobjidl.h>
 #include <shellapi.h>
 #include <imgui.h>
+#include <implot.h>
 
 #include "modui/modui.hpp"
 #include "utils/fsUtils.hpp"
@@ -19,10 +20,7 @@
 void LightFlowUi::Initialize(
   LightFlowMod *mod
 ) {
-  if (!mod)
-    return;
-
-  snprintf(m_outputBuffer, sizeof(m_outputBuffer), "%s", mod->m_settings.output.c_str());
+  m_SyncBuffer(mod->m_settings);
 }
 
 void LightFlowUi::BuildScene(
@@ -37,7 +35,9 @@ void LightFlowUi::BuildScene(
     m_DrawPanel(mod);
 }
 
-void LightFlowUi::m_DrawOverlay(LightFlowMod *mod) {
+void LightFlowUi::m_DrawOverlay(
+  LightFlowMod *mod
+) {
   if (!mod->m_capturing || !mod->m_settings.showOverlay)
     return;
 
@@ -71,7 +71,9 @@ void LightFlowUi::m_DrawOverlay(LightFlowMod *mod) {
   ImGui::PopID();
 }
 
-void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
+void LightFlowUi::m_DrawPanel(
+  LightFlowMod *mod
+) {
   bool open = m_menuOpen;
 
   ImGui::PushID("light-flow-panel");
@@ -101,26 +103,11 @@ void LightFlowUi::m_DrawPanel(LightFlowMod *mod) {
   m_menuOpen = open;
 }
 
-void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
+void LightFlowUi::m_DrawRecoringTab(
+  LightFlowMod *mod
+) {
   ImGui::TextDisabled("Game profile: %s", GetGameProfileName(mod->m_profile));
   ImGui::Separator();
-
-  ImGui::SetNextItemWidth(-220.0f);
-  ImGui::InputText("##output", m_outputBuffer, sizeof(m_outputBuffer));
-  if (ImGui::IsItemEdited()) {
-    mod->m_settings.output = m_outputBuffer;
-    mod->MarkSettingsDirty();
-  }
-  ImGui::SameLine();
-  if (ImGui::Button(T_ID("mod_record_browse_file")))
-    m_BrowseOutput(mod);
-  ImGui::SameLine();
-  if (ImGui::Button(T_ID("mod_record_open_folder")))
-    m_OpenCapturesFolder(mod);
-
-  // ImGui::TextDisabled(
-  //   "Empty = <mod folder>\\captures\\light-flow-<time>.mp4. "
-  //   "rtmp://, srt://, udp:// URLs are written directly.");
 
   ImGui::Spacing();
 
@@ -173,30 +160,79 @@ void LightFlowUi::m_DrawRecoringTab(LightFlowMod *mod) {
   ImGui::EndDisabled();
 }
 
-void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
-  Settings local = mod->m_settings;
+void LightFlowUi::m_DrawSettings(
+  LightFlowMod *mod
+) {
+  ImGuiStyle &style = ImGui::GetStyle(); 
+  LightFlowSettings local = mod->m_settings;
+  LightFlowSettings &settings = mod->m_settings;
 
   i32 codecIdx = 0;
-  for (int i = 0; i < IM_ARRAYSIZE(kCodecs); ++i) {
-    if (local.codec == kCodecs[i]) {
+  for (int i = 0; i < IM_ARRAYSIZE(LightFlowMod::kCodecs); ++i) {
+    if (local.codec == LightFlowMod::kCodecs[i]) {
       codecIdx = i;
       break;
     }
   }
 
   i32 languageIdx = 0;
-  for (int i = 0; i < IM_ARRAYSIZE(kLanguageKeys); ++i) {
-    if (local.language == kLanguageKeys[i]) {
+  for (int i = 0; i < IM_ARRAYSIZE(LightFlowMod::kLanguageKeys); ++i) {
+    if (local.language == LightFlowMod::kLanguageKeys[i]) {
       languageIdx = i;
       break;
     }
   }
 
-  ImGui::SeparatorText(T("mod_settings_video"));
+  ImGui::SeparatorText(T("mod_settings_output"));
+  if (Ui::BeginSettingSection("##OutputSettings")) {
+    Ui::NextSettingItem("mod_settings_output_mode");
 
+    f32 width = ImGui::CalcItemWidth();
+    // [As file] [As stream]
+    ImGui::RadioButton(T_ID("mod_settings_output_mode_file"), &local.outputMode, kOutputMode_File);
+    ImGui::SameLine(width / 2.0f);
+    ImGui::RadioButton(T_ID("mod_settings_output_mode_stream"), &local.outputMode, kOutputMode_Stream);
+
+    // Sync output target from saved settings when mode changed.
+    if (local.outputMode != settings.outputMode)
+      m_SyncBuffer(local);
+
+    Ui::NextSettingItem("mod_settings_output_folder");
+
+    if (local.outputMode == kOutputMode_File) {
+      // [E:\] [...]
+      f32 width = ImGui::CalcTextSize(T("mod_settings_output_browse")).x
+        + style.ItemInnerSpacing.x + style.FramePadding.x * 2;
+
+      // Left margin = width of folder picker button.
+      ImGui::SetNextItemWidth(std::max(1.0f, ImGui::CalcItemWidth() - width));
+      ImGui::InputText("##output", m_outputBuffer, sizeof(m_outputBuffer));
+      if (ImGui::IsItemEdited())
+        local.outputFolder = m_outputBuffer;
+
+      // Folder picker button.
+      ImGui::SameLine(0, style.ItemInnerSpacing.x);
+      if (ImGui::Button(T_ID("mod_settings_output_browse"))) {
+        TgcString picked = m_BrowseOutput(mod);
+        if (!picked.empty()) {
+          local.outputFolder = picked;
+          snprintf(m_outputBuffer, sizeof(m_outputBuffer), "%s", picked.c_str());
+        }
+      }
+    } else if (local.outputMode == kOutputMode_Stream) {
+      // [rtmp://]
+      ImGui::InputText("##output", m_outputBuffer, sizeof(m_outputBuffer));
+      if (ImGui::IsItemEdited())
+        local.outputStream = m_outputBuffer;
+    }
+
+    Ui::EndSettingSection();
+  }
+
+  ImGui::SeparatorText(T("mod_settings_video"));
   if (Ui::BeginSettingSection("##VideoSettings")) {
-    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIdx, kCodecs, IM_ARRAYSIZE(kCodecs)))
-      local.codec = kCodecs[codecIdx];
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIdx, LightFlowMod::kCodecs, IM_ARRAYSIZE(LightFlowMod::kCodecs)))
+      local.codec = LightFlowMod::kCodecs[codecIdx];
 
     Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_bitrate", &local.bitrateKbps);
     Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_fps", &local.targetFps);
@@ -207,7 +243,6 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   }
 
   ImGui::SeparatorText(T("mod_settings_audio"));
-
   if (Ui::BeginSettingSection("##AudioSettings")) {
     Ui::NextSettingItem<ImGui::Checkbox>("mod_settings_audio_enable", &local.audioEnabled);
     Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_audio_normalize", "mod_settings_tooltip_audio_normalize", &local.normalizeAudio);
@@ -217,21 +252,20 @@ void LightFlowUi::m_DrawSettings(LightFlowMod *mod) {
   }
 
   ImGui::SeparatorText(T("mod_settings_overlay"));
-
   if (Ui::BeginSettingSection("##OverlaySettings")) {
     if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages)))
-      local.language = kLanguageKeys[languageIdx];
+      local.language = LightFlowMod::kLanguageKeys[languageIdx];
 
     Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_overlay_enable", "mod_settings_tooltip_overlay_enable", &local.showOverlay);
 
     Ui::EndSettingSection();
   }
 
-  if (local == mod->m_settings)
+  if (local == settings)
     return;
 
   I18N::SetLocale(local.language.c_str());
-  mod->m_settings = local;
+  settings = local;
   mod->MarkSettingsDirty();
 }
 
@@ -246,7 +280,7 @@ void LightFlowUi::m_DrawAbouts(
   ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 1.5f);
 
   // align: center
-  cstring title = I18N::GetString("mod_abouts_name");
+  cstring title = T("mod_abouts_name");
   ImGui::SameLine((ImGui::GetWindowSize().x - ImGui::CalcTextSize(title).x) * 0.5f); 
   ImGui::Text(title);
 
@@ -255,49 +289,53 @@ void LightFlowUi::m_DrawAbouts(
 
   ImGui::Separator();
 
-  ImGui::TextWrapped(I18N::GetString("mod_abouts_description"));
+  ImGui::TextWrapped(T("mod_abouts_description"));
 
   ImGui::TextLinkOpenURL(
-    I18N::GetString("mod_abouts_github_repo"),
+    T("mod_abouts_github_repo"),
     "https://www.github.com/that-sky-project/light-flow");
   ImGui::SameLine();
   ImGui::TextLinkOpenURL(
-    I18N::GetString("mod_abouts_bug_report"),
+    T("mod_abouts_bug_report"),
     "https://www.github.com/that-sky-project/light-flow/issues");
 }
 
-void LightFlowUi::m_BrowseOutput(LightFlowMod *mod) {
-  wchar_t file[1024] = {0};
-  std::string current(m_outputBuffer);
+TgcString LightFlowUi::m_BrowseOutput(
+  LightFlowMod *mod
+) {
+  TgcWString result;
+  IFileOpenDialog *dialog = nullptr;
 
-  if (current.find("://") == std::string::npos && !current.empty()) {
-    std::wstring wide = utf8towcs(current);
-    wcsncpy_s(file, wide.c_str(), _TRUNCATE);
-  } else {
-    wcscpy_s(file, L"light-flow.mp4");
+  HRESULT hr = CoCreateInstance(
+    CLSID_FileOpenDialog,
+    nullptr,
+    CLSCTX_INPROC_SERVER,
+    IID_PPV_ARGS(&dialog)
+  );
+  if (FAILED(hr))
+    return "";
+
+  DWORD options = 0;
+  if (SUCCEEDED(dialog->GetOptions(&options)))
+    dialog->SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST);
+
+  dialog->SetTitle(L"");
+
+  hr = dialog->Show(mod->m_hWnd);
+  if (SUCCEEDED(hr)) {
+    IShellItem *item = nullptr;
+    if (SUCCEEDED(dialog->GetResult(&item))) {
+      PWSTR path = nullptr;
+      if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+        result = path;
+        CoTaskMemFree(path);
+      }
+      item->Release();
+    }
   }
+  dialog->Release();
 
-  OPENFILENAMEW dialog = {0};
-  dialog.lStructSize = sizeof(dialog);
-  dialog.lpstrFile = file;
-  dialog.nMaxFile = static_cast<DWORD>(countof(file));
-  dialog.lpstrFilter =
-    L"MP4 Video (*.mp4)\0*.mp4\0Matroska Video (*.mkv)\0*.mkv\0"
-    L"All Files (*.*)\0*.*\0";
-  dialog.lpstrDefExt = L"mp4";
-  dialog.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST;
-
-  FsUtils::EnsureDirectory(mod->m_capturesFolder);
-  dialog.lpstrInitialDir = mod->m_capturesFolder.c_str();
-
-  if (!GetSaveFileNameW(&dialog))
-    return;
-
-  std::string output = wcstoutf8(file);
-  snprintf(m_outputBuffer, sizeof(m_outputBuffer), "%s", output.c_str());
-
-  mod->m_settings.output = output;
-  mod->MarkSettingsDirty();
+  return wcstoutf8(result);
 }
 
 void LightFlowUi::m_OpenCapturesFolder(LightFlowMod *mod) {
@@ -309,4 +347,16 @@ void LightFlowUi::m_OpenCapturesFolder(LightFlowMod *mod) {
     nullptr,
     nullptr,
     SW_SHOWNORMAL);
+}
+
+void LightFlowUi::m_SyncBuffer(
+  const LightFlowSettings &src
+) {
+  snprintf(
+    m_outputBuffer, sizeof(m_outputBuffer),
+    "%s",
+    src.outputMode == kOutputMode_Stream
+      ? src.outputStream.c_str()
+      : src.outputFolder.c_str()
+  );
 }

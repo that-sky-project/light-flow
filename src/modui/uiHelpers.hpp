@@ -59,6 +59,19 @@ inline void EndSettingSection() {
   ImGui::EndTable();
 }
 
+inline void NextSettingItem(
+  cstring id,
+  cstring tooltip = nullptr
+) {
+  ImGui::TableNextRow();
+  ImGui::TableNextColumn();
+  ImGui::AlignTextToFramePadding();
+  ImGui::TextUnformatted(T(id));
+  if (tooltip) ImGui::SetItemTooltip("%s", T(tooltip));
+  ImGui::TableNextColumn();
+  ImGui::SetNextItemWidth(-FLT_MIN);
+}
+
 template<auto ImWidgetFn, typename ...Args>
 inline bool NextSettingItem(
   cstring id,

@@ -74,20 +74,23 @@ void __fastcall HotkeyToggleCapture(HTKeyEvent *event) {
 } // namespace
 
 // ---------------------------------------------------------------------------
-// Lifecycle
+// [SECTION] Lifecycle
 // ---------------------------------------------------------------------------
 
-LightFlowMod::~LightFlowMod() {
-  Shutdown();
-}
+LightFlowMod::~LightFlowMod() { Shutdown(); }
 
-bool LightFlowMod::Initialize(HMODULE module, GameProfile profile) {
+bool LightFlowMod::Initialize(
+  HMODULE module,
+  HWND wnd,
+  GameProfile profile
+) {
   if (m_initialized)
     return true;
   m_initialized = true;
   g_lightFlow = this;
 
   m_module = module;
+  m_hWnd = wnd;
   m_profile = profile;
   m_compositorLayout = &GetCompositorLayout(profile);
 
@@ -177,7 +180,7 @@ void LightFlowMod::OnDisable() {
 }
 
 // ---------------------------------------------------------------------------
-// Capture control
+// [SECTION] Capture Control
 // ---------------------------------------------------------------------------
 
 void LightFlowMod::Update() {
@@ -799,7 +802,7 @@ void LightFlowMod::WorkerLoop() {
 }
 
 // ---------------------------------------------------------------------------
-// Compositor hook entry points
+// [SECTION] Hooks
 // ---------------------------------------------------------------------------
 
 void LightFlowMod::OnCompositorPreRender(Compositor *compositor) {
@@ -874,10 +877,6 @@ bool LightFlowMod::ShouldForceMovie() const {
   return !m_coreDisabled && m_capturing && !m_screenshotPendingThisFrame;
 }
 
-// ---------------------------------------------------------------------------
-// SystemIO::IsCapturingMovie hooks
-// ---------------------------------------------------------------------------
-
 void LightFlowMod::DisableCore(cstring reason) {
   if (m_coreDisabled)
     return;
@@ -905,42 +904,28 @@ void LightFlowMod::DisableCore(cstring reason) {
 }
 
 // ---------------------------------------------------------------------------
-// Output paths
+// [SECTION] Output Path & Status
 // ---------------------------------------------------------------------------
 
-std::string LightFlowMod::ResolveOutputPath(std::string &error) {
-  std::string configured = m_settings.output;
+TgcString LightFlowMod::ResolveOutputPath(std::string &error) {
+  if (m_settings.outputMode == kOutputMode_Stream)
+    return m_settings.outputStream;
 
-  if (!configured.empty()) {
-    if (configured.find("://") != std::string::npos)
-      return configured;
-
-    std::wstring path = utf8towcs(configured);
-    if (path.empty()) {
-      error = "output path is not valid UTF-8";
-      return std::string();
-    }
-
-    if (!PathUtils::IsAbsolute(path))
-      path = PathUtils::Join({m_modFolder, path});
-
-    std::wstring parent = PathUtils::ParentPath(path);
-    if (!parent.empty() && !FsUtils::EnsureDirectory(parent)) {
-      error = "cannot create output directory: " + wcstoutf8(parent);
-      return std::string();
-    }
-
-    return wcstoutf8(path);
+  TgcWString folder = utf8towcs(m_settings.outputFolder);
+  if (folder.empty()) {
+    error = "output folder is not valid UTF-8";
+    return "";
   }
 
-  if (!FsUtils::EnsureDirectory(m_capturesFolder)) {
-    error = "cannot create captures directory: " +
-            wcstoutf8(m_capturesFolder);
-    return std::string();
+  if (!PathUtils::IsAbsolute(folder))
+    folder = PathUtils::Join({m_modFolder, folder});
+
+  if (!FsUtils::FolderExists(folder)) {
+    error = "output folder does not exist";
+    return "";
   }
 
-  std::wstring path = PathUtils::Join({m_capturesFolder, TimestampName()});
-  return wcstoutf8(path);
+  return wcstoutf8(PathUtils::Join({folder, TimestampName()}));
 }
 
 void LightFlowMod::SetStatus(const char *format, ...) {
