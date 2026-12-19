@@ -77,7 +77,7 @@ void __fastcall HotkeyToggleCapture(HTKeyEvent *event) {
 // [SECTION] Lifecycle
 // ---------------------------------------------------------------------------
 
-LightFlowMod::~LightFlowMod() { Shutdown(); }
+LightFlowMod::~LightFlowMod() { Terminate(); }
 
 bool LightFlowMod::Initialize(
   HMODULE module,
@@ -125,16 +125,16 @@ bool LightFlowMod::Initialize(
   LOG("LightFlowMod initialized (%s edition).", GetGameProfileName(profile));
   LOG("Mod folder: %s", wcstoutf8(m_modFolder).c_str());
 
-  SetStatus("Ready.");
+  m_SetStatusString("Ready.");
   return true;
 }
 
-void LightFlowMod::Shutdown() {
+void LightFlowMod::Terminate() {
   if (!m_initialized)
     return;
   m_initialized = false;
 
-  StopCapture(true);
+  m_StopCapture(true);
 
   if (m_hotkeyMenu != HT_INVALID_HANDLE) {
     HTHotkeyUnlisten(m_hotkeyMenu, nullptr);
@@ -149,7 +149,7 @@ void LightFlowMod::Shutdown() {
 
   // The UI object is intentionally left alive: the mod is never unloaded and a
   // late HTModRenderGui() call must not touch freed memory.
-  SetStatus("Stopped.");
+  m_SetStatusString("Stopped.");
 }
 
 void LightFlowMod::MarkSettingsDirty() {
@@ -176,7 +176,7 @@ void LightFlowMod::OnDisable() {
   // original value through while g_forceMovieThisRender is false, and keeping
   // them avoids creating a second MinHook on the same function when the mod is
   // enabled again.
-  StopCapture(true);
+  m_StopCapture(true);
 }
 
 // ---------------------------------------------------------------------------
@@ -184,7 +184,7 @@ void LightFlowMod::OnDisable() {
 // ---------------------------------------------------------------------------
 
 void LightFlowMod::Update() {
-  ReapWorker();
+  m_ReapWorker();
 
   if (m_settingsDirty &&
       std::chrono::steady_clock::now() - m_settingsDirtyTime >=
@@ -202,7 +202,7 @@ void LightFlowMod::Update() {
 
   if (m_toggleCaptureRequested) {
     m_toggleCaptureRequested = false;
-    ToggleCapture();
+    m_ToggleCapture();
   }
 }
 
@@ -214,17 +214,17 @@ void LightFlowMod::BuildScene() {
     m_lightFlowUi->BuildScene(this);
 }
 
-void LightFlowMod::ToggleCapture() {
+void LightFlowMod::m_ToggleCapture() {
   if (m_coreDisabled)
     return;
 
   if (m_capturing)
-    StopCapture(false);
+    m_StopCapture(false);
   else
-    StartCapture();
+    m_StartCapture();
 }
 
-void LightFlowMod::StartCapture() {
+void LightFlowMod::m_StartCapture() {
   if (m_coreDisabled)
     return;
 
@@ -233,10 +233,10 @@ void LightFlowMod::StartCapture() {
   m_capturing = true;
 
   std::string error;
-  std::string output = ResolveOutputPath(error);
+  std::string output = m_ResolveOutputPath(error);
   if (output.empty()) {
     m_capturing = false;
-    SetStatus("Cannot start capture: %s", error.c_str());
+    m_SetStatusString("Cannot start capture: %s", error.c_str());
     LOGW("Cannot start capture: %s", error.c_str());
     return;
   }
@@ -307,16 +307,16 @@ void LightFlowMod::StartCapture() {
 
   // The audio thread starts first so capture begins even while the encoder is
   // still waiting for the first render target frame.
-  StartAudioSession();
+  m_StartAudioSession();
 
-  m_worker = std::thread(&LightFlowMod::WorkerLoop, this);
-  m_grabWorker = std::thread(&LightFlowMod::GrabberLoop, this);
+  m_worker = std::thread(&LightFlowMod::m_WorkerLoop, this);
+  m_grabWorker = std::thread(&LightFlowMod::m_GrabberLoop, this);
 
-  SetStatus("Starting capture -> %s", output.c_str());
+  m_SetStatusString("Starting capture -> %s", output.c_str());
   LOG("Starting capture -> %s", output.c_str());
 }
 
-void LightFlowMod::StopCapture(bool join) {
+void LightFlowMod::m_StopCapture(bool join) {
   bool wasCapturing = m_capturing;
   m_capturing = false;
 
@@ -339,7 +339,7 @@ void LightFlowMod::StopCapture(bool join) {
   m_queueCondition.notify_all();
 
   if (wasCapturing)
-    SetStatus("Stopping capture...");
+    m_SetStatusString("Stopping capture...");
 
   if (join) {
     // The audio thread has to be gone before the encoder worker flushes the
@@ -358,7 +358,7 @@ void LightFlowMod::StopCapture(bool join) {
   }
 }
 
-void LightFlowMod::ReapWorker() {
+void LightFlowMod::m_ReapWorker() {
   if (m_audioCapture.IsRunning() && m_audioCapture.IsDone())
     m_audioCapture.Join();
 
@@ -372,7 +372,7 @@ void LightFlowMod::ReapWorker() {
       // which belongs to the game thread.
       m_capturing = false;
     } else if (!m_capturing) {
-      SetStatus(
+      m_SetStatusString(
         "Stopped. %llu frames encoded.",
         static_cast<unsigned long long>(m_encodedFrames.load()));
     }
@@ -382,7 +382,7 @@ void LightFlowMod::ReapWorker() {
 // Runs on the render thread. Only the request is recorded here: the actual
 // rtScreenshot read (a GPU synchronise plus a full-frame copy) is performed by
 // GrabberLoop() so this thread can carry on with the next frame.
-void LightFlowMod::RequestGrab(u32 frameIndex, i64 ptsMs, bool swapRedBlue) {
+void LightFlowMod::m_RequestGrab(u32 frameIndex, i64 ptsMs, bool swapRedBlue) {
   {
     std::lock_guard<std::mutex> lock(m_grabMutex);
     // The worker cannot keep up with this frame; replacing the stale request
@@ -398,7 +398,7 @@ void LightFlowMod::RequestGrab(u32 frameIndex, i64 ptsMs, bool swapRedBlue) {
   m_grabCondition.notify_one();
 }
 
-void LightFlowMod::GrabberLoop() {
+void LightFlowMod::m_GrabberLoop() {
   // FrameGrabber calls the hooked FindRenderTarget() from this thread. Record
   // the id so the hook can tell those calls apart from the game's own.
   m_grabThreadId = std::this_thread::get_id();
@@ -418,7 +418,7 @@ void LightFlowMod::GrabberLoop() {
       m_grabPending = false;
     }
 
-    GrabFrame(request);
+    m_GrabFrame(request);
   }
 
   // Let the encoder worker know that no further frames will be queued. The
@@ -430,7 +430,7 @@ void LightFlowMod::GrabberLoop() {
   m_queueCondition.notify_all();
 }
 
-void LightFlowMod::GrabFrame(const GrabRequest &request) {
+void LightFlowMod::m_GrabFrame(const GrabRequest &request) {
   if (m_failed.load())
     return;
 
@@ -463,7 +463,7 @@ void LightFlowMod::GrabFrame(const GrabRequest &request) {
     if (m_lastGrabFailLogMs == 0 ||
         elapsedMs - m_lastGrabFailLogMs > 2000) {
       m_lastGrabFailLogMs = elapsedMs;
-      SetStatus("Waiting for rtScreenshot: %s", m_grabber.LastError().c_str());
+      m_SetStatusString("Waiting for rtScreenshot: %s", m_grabber.LastError().c_str());
     }
 
     std::lock_guard<std::mutex> lock(m_queueMutex);
@@ -500,7 +500,7 @@ void LightFlowMod::GrabFrame(const GrabRequest &request) {
   m_queueCondition.notify_one();
 }
 
-void LightFlowMod::StartAudioSession() {
+void LightFlowMod::m_StartAudioSession() {
   {
     std::lock_guard<std::mutex> lock(m_queueMutex);
     m_audioQueue.clear();
@@ -520,10 +520,10 @@ void LightFlowMod::StartAudioSession() {
   std::string error;
   bool started = m_audioCapture.Start(
     [this](const i16 *samples, i32 frames, i64 ptsMs) {
-      OnAudioSamples(samples, frames, ptsMs);
+      m_OnAudioSamples(samples, frames, ptsMs);
     },
     m_sessionStartQpc,
-    [this]() { OnAudioWorkerExit(); },
+    [this]() { m_OnAudioWorkerExit(); },
     m_settings.normalizeAudio,
     error);
 
@@ -540,7 +540,11 @@ void LightFlowMod::StartAudioSession() {
     m_audioCapture.Channels());
 }
 
-void LightFlowMod::OnAudioSamples(const i16 *samples, i32 frames, i64 ptsMs) {
+void LightFlowMod::m_OnAudioSamples(
+  const i16 *samples,
+  i32 frames,
+  i64 ptsMs
+) {
   if (!samples || frames <= 0)
     return;
 
@@ -580,7 +584,7 @@ void LightFlowMod::OnAudioSamples(const i16 *samples, i32 frames, i64 ptsMs) {
   m_queueCondition.notify_one();
 }
 
-void LightFlowMod::OnAudioWorkerExit() {
+void LightFlowMod::m_OnAudioWorkerExit() {
   {
     std::lock_guard<std::mutex> lock(m_queueMutex);
     m_audioWorkerDone = true;
@@ -588,7 +592,7 @@ void LightFlowMod::OnAudioWorkerExit() {
   m_queueCondition.notify_all();
 }
 
-void LightFlowMod::WorkerLoop() {
+void LightFlowMod::m_WorkerLoop() {
   MediaEncoder encoder;
   std::string error;
   bool opened = false;
@@ -684,7 +688,7 @@ void LightFlowMod::WorkerLoop() {
           LOGW(
             "Audio capture unavailable, recording video only: %s",
             audioError.c_str());
-          SetStatus("Audio unavailable: %s", audioError.c_str());
+          m_SetStatusString("Audio unavailable: %s", audioError.c_str());
         }
       }
 
@@ -697,7 +701,7 @@ void LightFlowMod::WorkerLoop() {
             codec,
             audioConfigPtr,
             error)) {
-        SetStatus("Encoder error: %s", error.c_str());
+        m_SetStatusString("Encoder error: %s", error.c_str());
         LOGE("Encoder error: %s", error.c_str());
         m_failed = true;
         m_stopWorker = true;
@@ -706,7 +710,7 @@ void LightFlowMod::WorkerLoop() {
         audioMuxed = audioConfigPtr != nullptr;
         m_encoderWidth = encoder.Width();
         m_encoderHeight = encoder.Height();
-        SetStatus(
+        m_SetStatusString(
           "Recording %dx%d%s -> %s",
           encoder.Width(),
           encoder.Height(),
@@ -736,7 +740,7 @@ void LightFlowMod::WorkerLoop() {
       for (QueuedAudio &block : audioBatch) {
         if (!encoder.EncodeAudio(
               block.samples.data(), block.frames, block.ptsMs, error)) {
-          SetStatus("Audio encode error: %s", error.c_str());
+          m_SetStatusString("Audio encode error: %s", error.c_str());
           LOGE("Audio encode error: %s", error.c_str());
           m_failed = true;
           m_stopWorker = true;
@@ -753,7 +757,7 @@ void LightFlowMod::WorkerLoop() {
             frame.format,
             frame.ptsMs,
             error)) {
-        SetStatus("Encode error: %s", error.c_str());
+        m_SetStatusString("Encode error: %s", error.c_str());
         LOGE("Encode error: %s", error.c_str());
         m_failed = true;
         m_stopWorker = true;
@@ -795,7 +799,7 @@ void LightFlowMod::WorkerLoop() {
   m_workerDone = true;
 
   if (!m_failed.load()) {
-    SetStatus(
+    m_SetStatusString(
       "Recording finished. %llu frames encoded.",
       static_cast<unsigned long long>(m_encodedFrames.load()));
   }
@@ -870,20 +874,20 @@ void LightFlowMod::OnCompositorRender(
   // Hand the readback to the grab worker. FrameGrabber touches the renderer
   // and the GPU, which can take milliseconds; doing it here would stall the
   // render thread.
-  RequestGrab(m_frameIndex, ptsMs, m_settings.swapRedBlue);
+  m_RequestGrab(m_frameIndex, ptsMs, m_settings.swapRedBlue);
 }
 
 bool LightFlowMod::ShouldForceMovie() const {
   return !m_coreDisabled && m_capturing && !m_screenshotPendingThisFrame;
 }
 
-void LightFlowMod::DisableCore(cstring reason) {
+void LightFlowMod::m_DisableCore(cstring reason) {
   if (m_coreDisabled)
     return;
   m_coreDisabled = true;
 
   LOGE("%s", reason);
-  SetStatus("Disabled: %s", reason);
+  m_SetStatusString("Disabled: %s", reason);
 
   // Stop the capture without joining the helper threads from the render
   // thread; ReapWorker() will join them on the next UI frame.
@@ -907,7 +911,7 @@ void LightFlowMod::DisableCore(cstring reason) {
 // [SECTION] Output Path & Status
 // ---------------------------------------------------------------------------
 
-TgcString LightFlowMod::ResolveOutputPath(std::string &error) {
+TgcString LightFlowMod::m_ResolveOutputPath(std::string &error) {
   if (m_settings.outputMode == kOutputMode_Stream)
     return m_settings.outputStream;
 
@@ -928,7 +932,7 @@ TgcString LightFlowMod::ResolveOutputPath(std::string &error) {
   return wcstoutf8(PathUtils::Join({folder, TimestampName()}));
 }
 
-void LightFlowMod::SetStatus(const char *format, ...) {
+void LightFlowMod::m_SetStatusString(const char *format, ...) {
   char buffer[512];
   va_list args;
 
@@ -940,7 +944,7 @@ void LightFlowMod::SetStatus(const char *format, ...) {
   m_status = buffer;
 }
 
-std::string LightFlowMod::GetStatus() {
+TgcString LightFlowMod::GetStatusString() const {
   std::lock_guard<std::mutex> lock(m_statusMutex);
   return m_status;
 }

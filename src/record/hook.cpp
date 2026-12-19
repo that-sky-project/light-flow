@@ -24,9 +24,9 @@ public:
     static bool s_first = true;
     static bool s_hooked = false;
     if (s_first) {
-      if (!Hook::LinkSystemIO(this->*Compositor::systemIO, mod->Profile()) || !Hook::LinkRenderer()) {
+      if (!Hook::LinkSystemIO(this->*Compositor::systemIO, mod->GetProfile()) || !Hook::LinkRenderer()) {
         LOGE("Failed to link SystemIO or Renderer");
-        mod->Shutdown();
+        mod->Terminate();
       } else
         s_hooked = true;
       s_first = false;

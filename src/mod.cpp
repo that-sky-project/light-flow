@@ -122,7 +122,7 @@ __declspec(dllexport) HTStatus HTMLAPI HTModOnInit(void *) {
 
   if (!lightFlow->Initialize(hModuleDll, status.window, profile)) {
     LOGE("LightFlowMod initialization failed.");
-    lightFlow->Shutdown();
+    lightFlow->Terminate();
     return HT_FAIL;
   }
 

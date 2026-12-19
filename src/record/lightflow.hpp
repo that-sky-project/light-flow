@@ -41,15 +41,37 @@ inline const CompositorLayout &GetCompositorLayout(GameProfile profile) {
 // [SECTION] LightFlowMod
 // ----------------------------------------------------------------------------
 
-// Threading model: the game core is single threaded. HTModRenderGui(), the
-// hotkey callbacks and the Compositor::Render hook all run on that one thread,
-// so the state they share needs no atomics. Three helper threads run beside
-// it: the grab worker, which reads rtScreenshot so the GPU readback does not
-// stall rendering; the audio capture worker, which drains the WASAPI
-// process-loopback client; and the encoder worker. The grab and audio workers
-// hand frames to the encoder through m_queue / m_audioQueue; the state the
-// threads touch is atomic or guarded by m_queueMutex / m_grabMutex.
+// Core object of the mod.
 class LightFlowMod {
+private:
+  friend class LightFlowUi;
+
+  struct QueuedFrame {
+    std::vector<u08> pixels;
+    i32 width = 0;
+    i32 height = 0;
+    SourcePixelFormat format = kSourcePixelFormat_Unknown;
+    i64 ptsMs = 0;
+  };
+
+  // One block of interleaved 16-bit PCM from the process-loopback client.
+  // `ptsMs` uses the same clock as QueuedFrame::ptsMs.
+  struct QueuedAudio {
+    std::vector<i16> samples;
+    i32 frames = 0;
+    i64 ptsMs = 0;
+  };
+
+  // What the render thread asks the grab worker to read. Only one request is
+  // kept. If the worker is still busy, the newer frame replaces the stale one
+  // (an old frame index may point at a texture slot the game is about to
+  // reuse).
+  struct GrabRequest {
+    u32 frameIndex = 0;
+    i64 ptsMs = 0;
+    bool swapRedBlue = false;
+  };
+
 public:
   static constexpr cstring kLanguageKeys[] = {
     "en_US",
@@ -73,8 +95,13 @@ public:
   LightFlowMod(LightFlowMod &&) = delete;
   LightFlowMod &operator=(const LightFlowMod &) = delete;
 
+  // Lifecycle.
   bool Initialize(HMODULE module, HWND wnd, GameProfile profile);
-  void Shutdown();
+  void Terminate();
+
+  // Called from HTModRenderGui().
+  void Update();
+  void BuildScene();
 
   // Called by the Compositor::Render hook.
   void OnCompositorPreRender(Compositor *compositor);
@@ -83,77 +110,51 @@ public:
   // Called by the FindRenderTarget() hook once it has resolved "rtScreenshot".
   void OnRenderTargetsFound(const RenderOutline *barn, const RenderTarget *targets);
 
-  // Called from HTModRenderGui().
-  void Update();
-  void BuildScene();
-
   // Hotkey handlers.
   void ToggleMenu();
   void RequestToggleCapture();
   void OnDisable();
 
+  // Returns true when requests the game to turn on rtScreenshot.
   bool ShouldForceMovie() const;
 
+  // Status.
   bool IsMenuOpen() const;
   inline bool IsInitialized() const { return m_initialized; }
   inline bool IsCapturing() const { return m_capturing; }
   inline bool IsCoreDisabled() const { return m_coreDisabled; }
 
-  GameProfile Profile() const { return m_profile; }
-
-private:
-  friend class LightFlowUi;
-
-  struct QueuedFrame {
-    std::vector<u08> pixels;
-    i32 width = 0;
-    i32 height = 0;
-    SourcePixelFormat format = kSourcePixelFormat_Unknown;
-    i64 ptsMs = 0;
-  };
-
-  // One block of interleaved 16-bit PCM from the process-loopback client.
-  // `ptsMs` uses the same clock as QueuedFrame::ptsMs.
-  struct QueuedAudio {
-    std::vector<i16> samples;
-    i32 frames = 0;
-    i64 ptsMs = 0;
-  };
-
-  // What the render thread asks the grab worker to read. Only one request is
-  // kept: if the worker is still busy, the newer frame replaces the stale one
-  // (an old frame index may point at a texture slot the game is about to
-  // reuse).
-  struct GrabRequest {
-    u32 frameIndex = 0;
-    i64 ptsMs = 0;
-    bool swapRedBlue = false;
-  };
-
-  void StartCapture();
-  void StopCapture(bool join);
-  void ToggleCapture();
-  void RequestGrab(u32 frameIndex, i64 ptsMs, bool swapRedBlue);
-  void GrabberLoop();
-  void GrabFrame(const GrabRequest &request);
-
-  void StartAudioSession();
-  void OnAudioSamples(const i16 *samples, i32 frames, i64 ptsMs);
-  void OnAudioWorkerExit();
-
-  void WorkerLoop();
-  void ReapWorker();
-
-  void DisableCore(cstring reason);
-
-  std::string ResolveOutputPath(std::string &error);
-  void SetStatus(const char *format, ...);
-  std::string GetStatus();
+  TgcString GetStatusString() const;
+  // TgcString GetAvailCodecs() const; 
+  inline GameProfile GetProfile() const { return m_profile; }
+  inline LightFlowSettings &GetSettings() { return m_settings; }
 
   // Mark the settings for automatic persistence. The UI calls this after every
   // change; Update() flushes them once the user stops editing.
   void MarkSettingsDirty();
 
+private:
+  void m_StartCapture();
+  void m_StopCapture(bool join);
+  void m_ToggleCapture();
+
+  void m_RequestGrab(u32 frameIndex, i64 ptsMs, bool swapRedBlue);
+  void m_GrabberLoop();
+  void m_GrabFrame(const GrabRequest &request);
+
+  void m_StartAudioSession();
+  void m_OnAudioSamples(const i16 *samples, i32 frames, i64 ptsMs);
+  void m_OnAudioWorkerExit();
+
+  void m_WorkerLoop();
+  void m_ReapWorker();
+
+  void m_DisableCore(cstring reason);
+
+  TgcString m_ResolveOutputPath(TgcString &error);
+  void m_SetStatusString(const char *format, ...);
+
+private:
   bool m_initialized = false;
   HMODULE m_module = nullptr;
   HWND m_hWnd = nullptr;

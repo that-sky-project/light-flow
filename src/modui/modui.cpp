@@ -106,69 +106,22 @@ void LightFlowUi::m_DrawPanel(
 void LightFlowUi::m_DrawRecoringTab(
   LightFlowMod *mod
 ) {
-  ImGui::TextDisabled("Game profile: %s", GetGameProfileName(mod->m_profile));
-  ImGui::Separator();
-
-  ImGui::Spacing();
-
-  // if (mod->m_capturing) {
-  //   i64 seconds = std::chrono::duration_cast<std::chrono::seconds>(
-  //     std::chrono::steady_clock::now() - mod->m_startTime).count();
-
-  //   int queued = 0;
-  //   {
-  //     std::lock_guard<std::mutex> lock(mod->m_queueMutex);
-  //     queued = static_cast<int>(mod->m_queue.size());
-  //   }
-
-  //   ImGui::Text(
-  //     "State: recording%s",
-  //     mod->m_failed.load() ? " (error)" : "");
-  //   ImGui::Text(
-  //     "Resolution: %dx%d",
-  //     mod->m_encoderWidth.load(),
-  //     mod->m_encoderHeight.load());
-  //   ImGui::Text(
-  //     "Captured: %llu   Encoded: %llu   Dropped: %llu",
-  //     static_cast<u64>(mod->m_capturedFrames.load()),
-  //     static_cast<u64>(mod->m_encodedFrames.load()),
-  //     static_cast<u64>(mod->m_droppedFrames.load()));
-  //   ImGui::Text("Queue: %d / %d", queued, mod->m_queueLimit.load());
-  //   ImGui::Text(
-  //     "Audio: %s   Dropped blocks: %llu",
-  //     mod->m_audioEnabled.load() ? "on" : "off",
-  //     static_cast<u64>(mod->m_audioDroppedBlocks.load()));
-  //   ImGui::Text(
-  //     "Elapsed: %02lld:%02lld",
-  //     static_cast<i64>(seconds / 60),
-  //     static_cast<i64>(seconds % 60));
-  // } else {
-  //   ImGui::TextUnformatted("State: idle");
-  // }
-
-  // std::string status = mod->GetStatus();
-  // ImGui::TextWrapped("%s", status.c_str());
-
-  bool coreDisabled = mod->IsCoreDisabled();
-  ImGui::BeginDisabled(coreDisabled);
   if (ImGui::Button(
     mod->m_capturing ? T_ID("mod_record_stop") : T_ID("mod_record_start"),
-    ImVec2(220.0f, 0.0f)
+    ImVec2(-FLT_MAX, 0.0f)
   ))
-    mod->ToggleCapture();
-
-  ImGui::EndDisabled();
+    mod->RequestToggleCapture();
 }
 
 void LightFlowUi::m_DrawSettings(
   LightFlowMod *mod
 ) {
   ImGuiStyle &style = ImGui::GetStyle(); 
-  LightFlowSettings local = mod->m_settings;
-  LightFlowSettings &settings = mod->m_settings;
+  LightFlowSettings local = mod->GetSettings();
+  LightFlowSettings &settings = mod->GetSettings();
 
   i32 codecIdx = 0;
-  for (int i = 0; i < IM_ARRAYSIZE(LightFlowMod::kCodecs); ++i) {
+  for (int i = 0; i < countof(LightFlowMod::kCodecs); ++i) {
     if (local.codec == LightFlowMod::kCodecs[i]) {
       codecIdx = i;
       break;
@@ -176,7 +129,7 @@ void LightFlowUi::m_DrawSettings(
   }
 
   i32 languageIdx = 0;
-  for (int i = 0; i < IM_ARRAYSIZE(LightFlowMod::kLanguageKeys); ++i) {
+  for (int i = 0; i < countof(LightFlowMod::kLanguageKeys); ++i) {
     if (local.language == LightFlowMod::kLanguageKeys[i]) {
       languageIdx = i;
       break;
@@ -231,7 +184,7 @@ void LightFlowUi::m_DrawSettings(
 
   ImGui::SeparatorText(T("mod_settings_video"));
   if (Ui::BeginSettingSection("##VideoSettings")) {
-    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIdx, LightFlowMod::kCodecs, IM_ARRAYSIZE(LightFlowMod::kCodecs)))
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_video_codec", &codecIdx, LightFlowMod::kCodecs, countof(LightFlowMod::kCodecs)))
       local.codec = LightFlowMod::kCodecs[codecIdx];
 
     Ui::NextSettingItem<ImGui::InputInt>("mod_settings_video_bitrate", &local.bitrateKbps);
@@ -253,7 +206,7 @@ void LightFlowUi::m_DrawSettings(
 
   ImGui::SeparatorText(T("mod_settings_overlay"));
   if (Ui::BeginSettingSection("##OverlaySettings")) {
-    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_overlay_language", &languageIdx, kLanguages, IM_ARRAYSIZE(kLanguages)))
+    if (Ui::NextSettingItem<ImGui::SimpleCombo>("mod_settings_overlay_language", &languageIdx, kLanguages, countof(kLanguages)))
       local.language = LightFlowMod::kLanguageKeys[languageIdx];
 
     Ui::NextSettingItemTooltip<ImGui::Checkbox>("mod_settings_overlay_enable", "mod_settings_tooltip_overlay_enable", &local.showOverlay);
@@ -338,16 +291,7 @@ TgcString LightFlowUi::m_BrowseOutput(
   return wcstoutf8(result);
 }
 
-void LightFlowUi::m_OpenCapturesFolder(LightFlowMod *mod) {
-  FsUtils::EnsureDirectory(mod->m_capturesFolder);
-  ShellExecuteW(
-    nullptr,
-    L"open",
-    mod->m_capturesFolder.c_str(),
-    nullptr,
-    nullptr,
-    SW_SHOWNORMAL);
-}
+void LightFlowUi::m_OpenCapturesFolder(LightFlowMod *) { }
 
 void LightFlowUi::m_SyncBuffer(
   const LightFlowSettings &src
